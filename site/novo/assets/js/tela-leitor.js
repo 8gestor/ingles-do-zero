@@ -8,7 +8,7 @@
  * toque numa frase para ouvir dali. As atividades do trecho (Nota, Comentar, Falar, Escrever) aparecem na barra, ainda desligadas: são
  * as próximas telas (folha que sobe, aprovadas na proposta visual).
  */
-App.define('tela-leitor', ['eventos', 'armazem', 'config', 'rotas', 'registro', 'vozes', 'tradutor', 'fonte', 'pagina', 'marcacao', 'alinhar', 'explorar', 'posicao', 'narrador', 'voz-navegador', 'voz-neural'], function (d) {
+App.define('tela-leitor', ['eventos', 'armazem', 'config', 'rotas', 'registro', 'vozes', 'tradutor', 'fonte', 'pagina', 'marcacao', 'alinhar', 'explorar', 'posicao', 'narrador', 'voz-navegador', 'voz-neural', 'notas', 'regras', 'folha'], function (d) {
     'use strict';
     const ev = d.eventos, armazem = d.armazem, config = d.config, rotas = d.rotas, registro = d.registro;
     const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -67,13 +67,43 @@ App.define('tela-leitor', ['eventos', 'armazem', 'config', 'rotas', 'registro', 
         const wrap = h('div', 'lb-wrap'); wrap.id = 'lb-wrap';
         const band = h('div', 'lb-band'); band.id = 'lb-band'; band.setAttribute('aria-hidden', 'true');
         const texto = h('article'); texto.id = 'lb-text'; wrap.append(band, texto);
+        const corpo = h('div', 'lei-corpo'); corpo.append(wrap);                  // texto à esquerda; a folha (celular: de baixo; tela larga: coluna) entra aqui
         const acoes = h('div', 'lei-acoes');
-        ['Nota', 'Comentar', 'Falar', 'Escrever'].forEach((r) => { const b = botao(r, null, 'lei-acao'); b.disabled = true; b.title = 'Em construção: próxima tela (folha que sobe)'; acoes.append(b); });
-        raiz.append(topo, faixaIdioma, faixaModo, erro, wrap, acoes); el.append(raiz);
+        const bAcao = {};
+        [['nota', 'Nota'], ['comentar', 'Comentar'], ['falar', 'Falar'], ['escrever', 'Escrever']].forEach(([id, r]) => {
+            const b = botao(r, null, 'lei-acao'); b.id = 'lei-acao-' + id;
+            if (id === 'nota' || id === 'comentar') b.addEventListener('click', () => abrirFolha(id));
+            else { b.disabled = true; b.title = 'Em construção: próxima tela'; }
+            bAcao[id] = b; acoes.append(b);
+        });
+        raiz.append(topo, faixaIdioma, faixaModo, erro, corpo, acoes); el.append(raiz);
+        el.classList.add('lei-larga');
 
         /* ---- módulos ---- */
         const synth = window.speechSynthesis;
-        const pagina = d.pagina.criar({ host: texto, doc: () => doc, lerIdioma, lado: () => modo === 'side', aoPintar: (i) => marc.reaplicar(i) });
+        const pagina = d.pagina.criar({ host: texto, doc: () => doc, lerIdioma, lado: () => modo === 'side', aoPintar: (i) => { marc.reaplicar(i); pontos(i); } });
+        /* notas do aluno: guardadas só no aparelho (banco novo, store kv); o ponto ● na margem marca as frases com algo guardado */
+        const kv = { get: (k) => armazem.novo().then((n) => n.get('kv', k)), put: (k, v) => armazem.novo().then((n) => n.put('kv', v, k)) };
+        const notas = d.notas.criar({ kv, livro: doc.id });
+        function pontos(i) {
+            const par = pagina.paraEl(i); if (!par) return;
+            const m = notas.marcas();
+            par.querySelectorAll('.lb-s').forEach((sp) => sp.classList.toggle('tem-nota', m.has(i + ':' + sp.dataset.k)));
+        }
+        const folha = d.folha.criar({ host: corpo, notas, regras: d.regras, aoMudar: (i) => pontos(i), contexto: () => null });
+        notas.carregar().then(() => { if (sessao && sessao.id === id) { const vistos = new Set(); notas.lista().forEach((x) => { if (!vistos.has(x.p)) { vistos.add(x.p); pontos(x.p); } }); } });
+        let ultima = null;                                                        // última frase tocada ou falada: é a frase que Nota e Comentar abrem
+        function frasePara() {
+            const nar = narrador.estado(), c = ultima || nar.marca || nar.cursor || { p: Math.min(doc.pos || 0, doc.paras.length - 1), s: 0 };
+            const p = Math.max(0, Math.min(c.p, doc.paras.length - 1)), par = doc.paras[p], s = Math.max(0, Math.min(c.s || 0, par.s.length - 1));
+            return { p, s, frase: par.s[s] || '' };
+        }
+        function abrirFolha(aba) {
+            const alvo = frasePara();
+            if (narrador.estado().tocando) narrador.parar();
+            const pe = pagina.paraEl(alvo.p), sp = pe && pe.querySelector('.lb-s[data-k="' + alvo.s + '"]');
+            folha.abrir({ p: alvo.p, s: alvo.s, frase: alvo.frase, aba, el: sp || pe, de: bAcao[aba] });
+        }
         const tradutor = d.tradutor.criar({
             precisa: () => lerIdioma() !== doc.lang || audio() !== doc.lang || modo === 'side' || tradutor.modoTudo(),
             gravar: (idLivro, i, out) => { db.put('tr', out, idLivro + ':' + i).catch(() => {}); agendar(); },
@@ -124,13 +154,15 @@ App.define('tela-leitor', ['eventos', 'armazem', 'config', 'rotas', 'registro', 
         }
         ouvintes.push(ev.on('config-mudou', (e) => { if (e && (e.chave === 'readLang' || e.chave === 'audioLang')) mudou(); else if (e && e.chave === 'rate') { aplicarIdiomas(); if (narrador.estado().tocando) narrador.reiniciar(); } }));
         ouvintes.push(ev.on('narracao-estado', (e) => { play.textContent = e.tocando ? '⏸ Pausar' : '▶ Ouvir'; play.setAttribute('aria-pressed', String(!!e.tocando)); }));
-        ouvintes.push(ev.on('narracao-frase', (e) => { if (e.texto != null) { doc.pos = e.p; agendar(); } if (neural.ativa(audio())) { /* a próxima frase já sintetiza à frente */ } }));
+        ouvintes.push(ev.on('narracao-frase', (e) => { if (e.texto != null) { doc.pos = e.p; ultima = null; agendar(); } if (neural.ativa(audio())) { /* a próxima frase já sintetiza à frente */ } }));
         ouvintes.push(ev.on('frase-ouvida', (e) => { doc.heard = (doc.heard || 0) + ((e && e.palavras) || 0); agendar(); }));
         marc.ligar(ev).forEach((f) => ouvintes.push(f)); explorar.ligar(ev).forEach((f) => ouvintes.push(f));
         texto.addEventListener('click', (e) => {                                  // toque numa frase: ouvir dali
             const sp = e.target.closest && e.target.closest('.lb-s'); if (!sp) return;
             const sel = window.getSelection && window.getSelection(); if (sel && !sel.isCollapsed) return;
-            narrador.tocar(Number(sp.parentNode.dataset.i), Number(sp.dataset.k));
+            const pp = Number(sp.closest('.lb-para').dataset.i), ss = Number(sp.dataset.k);
+            ultima = { p: pp, s: ss };
+            narrador.tocar(pp, ss);
         });
         const teclas = (e) => {
             if (e.altKey || e.ctrlKey || e.metaKey || /^(input|textarea|select)$/i.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable)) return;
@@ -142,7 +174,7 @@ App.define('tela-leitor', ['eventos', 'armazem', 'config', 'rotas', 'registro', 
         sessao = {
             id,
             fechar() {
-                salvar(); desligarPos(); document.removeEventListener('keydown', teclas); ouvintes.forEach((f) => { try { f(); } catch (e) { /* já solto */ } });
+                salvar(); desligarPos(); folha.destruir(); el.classList.remove('lei-larga'); document.removeEventListener('keydown', teclas); ouvintes.forEach((f) => { try { f(); } catch (e) { /* já solto */ } });
                 narrador.fechar(); registro.pararRelogio(); ev.emit('livro-fechado', { id: doc.id, titulo: doc.title });
             },
             api: { narrador, marcacao: marc, explorar, tradutor, pagina, posicao, doc, voz }

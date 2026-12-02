@@ -1,6 +1,6 @@
 # 07 · Desenho da reconstrução: imersão em livros
 
-> **Estado: desenho aprovado em linhas gerais; Q1–Q4 decididas em 2026-11-22 (seção 11). Restam Q5–Q8.** Itens **(?)** são decisões do autor. Onde este documento contradiz `02-niveis.md`, `03-arquitetura-roadmap.md` ou `04-telas.md`, **vale este** (ver seção 12).
+> **Estado: desenho aprovado em linhas gerais; Q1–Q4 decididas em 2026-11-22 e Q5–Q8 em 2026-12-01 (seção 11). Resta só a Q9, adiada.** Itens **(?)** são decisões do autor. Onde este documento contradiz `02-niveis.md`, `03-arquitetura-roadmap.md` ou `04-telas.md`, **vale este** (ver seção 12).
 > Este é o documento-mãe da reconstrução. Quando uma decisão for tomada, trocar o **(?)** pela decisão e a data.
 
 ---
@@ -302,10 +302,10 @@ Marcadas **(?)** até o autor decidir. As quatro primeiras mudam o desenho e for
 2. **Q2 · Conversa sobre o livro — DECIDIDO 22/11/2026: roteiro e retorno por regras**, produzidos junto com o conteúdo (custo zero, funciona offline); modelo de IA local do navegador só como extra opcional. Chave de IA do aluno fica como ideia futura.
 3. **Q3 · Quem está no zero — DECIDIDO 22/11/2026: ambos, com adaptações como ponte.** Degraus 0 a 2 = adaptações de domínio público (IA, declaradas, revisadas pelo autor); originais a partir do degrau 3.
 4. **Q4 · Como reconstruir — DECIDIDO 22/11/2026: ao lado, módulo a módulo.** O site atual segue no ar; o novo só vira o principal quando passar em todos os testes de hoje (seção 7).
-5. **Q5 · Áudio:** só voz sintética (navegador e Piper) ou também gravações humanas nas peças-chave, que não são gratuitas. **(?)**
-6. **Q6 · Nome do projeto e do domínio final** (hoje `ingles-do-zero`; endereço provisório `ingles.vocealgoritmo.com.br`). **(?)**
-7. **Q7 · Sustento a longo prazo** sendo gratuito (tempo do autor, doação, apoio). Não bloqueia agora. **(?)**
-8. **Q8 · Quanto revisar:** toda adaptação/nota ou por amostragem com validação automática forte. **(?)**
+5. **Q5 · Áudio — DECIDIDO 01/12/2026: por enquanto nada pago.** Só voz sintética (navegador e Piper); gravações humanas ficam fora até o autor rever.
+6. **Q6 · Nome do projeto e do domínio final — DECIDIDO 01/12/2026: manter o provisório** (`ingles-do-zero`, `ingles.vocealgoritmo.com.br`). Rever perto de o app novo virar o principal.
+7. **Q7 · Sustento a longo prazo — DECIDIDO 01/12/2026: não bloqueia**; segue adiada, sem ação agora.
+8. **Q8 · Quanto revisar — DECIDIDO 01/12/2026: revisar** (resposta do autor: "REVISAR"). Lida como a primeira opção: **toda adaptação e nota é revisada pelo autor**, sem amostragem; o validador automático continua como apoio, não como substituto. Confirmar com o autor se a leitura estiver errada.
 9. **Q9 · Segurança e acesso** (autenticação em duas etapas, restringir uso): **adiado por decisão do autor em 22/11**; retomar depois do sistema robusto.
 
 ---
@@ -322,6 +322,10 @@ Marcadas **(?)** até o autor decidir. As quatro primeiras mudam o desenho e for
 | 2026-11-22 | **Conversa** = roteiro + retorno por regras; IA local só opcional (Q2) | Autor |
 | 2026-11-22 | **Zero** = adaptações de domínio público como ponte para os originais (Q3) | Autor |
 | 2026-11-22 | **Reconstrução** ao lado, módulo a módulo, site atual no ar até a paridade (Q4) | Autor |
+| 2026-12-01 | **Áudio** (Q5): nada pago por enquanto; só voz sintética (navegador e Piper) | Autor |
+| 2026-12-01 | **Nome e domínio** (Q6): manter o provisório (`ingles-do-zero`, `ingles.vocealgoritmo.com.br`) | Autor |
+| 2026-12-01 | **Sustento** (Q7): não bloqueia; adiado | Autor |
+| 2026-12-01 | **Revisão** (Q8): "revisar"; toda adaptação e nota passa pela revisão do autor | Autor |
 | 2026-11-23 | **Telas do Leitor** (proposta visual aprovada): notas em **folha que sobe** no celular e **coluna na margem** em tela larga; retorno da escrita por **lista de regras na hora** (modelo local só como extra opcional); **gravar-se opcional e local** em Comentar e Escrever. Quatro telas: Ler e ouvir, Comentar o trecho (Nota, Comentar, Contexto), Escrever, Minhas notas | Autor |
 
 ---
