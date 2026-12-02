@@ -24,7 +24,7 @@
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
     const WORD = /[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}'’-]*/gu;
 
-    let size = 1, rate = 1, cur = null, spoken = null, words = [], wi = -1, immersive = false, cumSent = null, lastBase = '', pendingNext = '', asked = '', nx = null, pf = new Set(), painted = null, lastArr = 0, cpsEst = 0.013, subWords = [], subTxt = '', exK = -1;
+    let size = 1, rate = 1, cur = null, spoken = null, words = [], wi = -1, wiEnd = -1, immersive = false, cumSent = null, lastBase = '', pendingNext = '', asked = '', nx = null, pf = new Set(), painted = null, lastArr = 0, cpsEst = 0.013, subWords = [], subTxt = '', exK = -1;
     try { size = Math.min(1.7, Math.max(0.6, Number(localStorage.getItem(KEY)) || 1)); } catch (e) { /* sem storage */ }
     const saveSize = () => { try { localStorage.setItem(KEY, String(size)); } catch (e) { /* ignora */ } };
 
@@ -168,7 +168,7 @@
     // modo: 'slide' = frase nova entra pela direita; 'carry' = a frase que já aparecia à direita como prévia vira a atual e a linha segue contínua; 'stay' = só repinta
     function paintLine(text, lang, mode, nextText) {
         const carry = mode === 'carry' && nx ? new DOMMatrix(getComputedStyle(track).transform).m41 + nx.offsetLeft : null;   // onde a prévia estava na tela
-        track.textContent = ''; nx = null; words = []; lastArr = 0; wi = -1; track.dataset.lang = lang || ''; track.lang = lang || ''; track.dataset.text = text == null ? '' : text;
+        track.textContent = ''; nx = null; words = []; lastArr = 0; wi = -1; wiEnd = -1; track.dataset.lang = lang || ''; track.lang = lang || ''; track.dataset.text = text == null ? '' : text;
         if (text != null) {
             let pos = 0, m;
             WORD.lastIndex = 0;
@@ -215,9 +215,16 @@
         if (pos < subTxt.length) sub.append(subTxt.slice(pos));
     }
     function markSub(k) {
-        subWords.forEach((w) => w.el.classList.remove('now2'));
+        subWords.forEach((w) => { w.el.classList.remove('now2'); w.el.classList.remove('grp'); });
         if (!subWords.length || sub.classList.contains('wait') || k < 0 || !words[k]) return;
-        const txt = track.dataset.text || '', c = D.mapPos ? D.mapPos(txt, words[k].s, subTxt, track.dataset.lang || D.state.readLang) : 0;
+        const txt = track.dataset.text || '', lg = track.dataset.lang || D.state.readLang;
+        const g = D.mapGroup ? D.mapGroup(txt, words[k].s, subTxt, lg) : null;
+        if (g && g.words > 1) {                  // ordem invertida entre os idiomas: o grupo equivalente acende JUNTO, sem pular de palavra em palavra
+            let any = false;
+            subWords.forEach((w) => { if (w.s < g.e && w.e > g.s) { w.el.classList.add('now2'); w.el.classList.add('grp'); any = true; } });
+            if (any) return;
+        }
+        const c = D.mapPos ? D.mapPos(txt, words[k].s, subTxt, lg) : 0;
         let j = 0; subWords.forEach((w, i) => { if (w.s <= c) j = i; });
         subWords[j].el.classList.add('now2');
     }
@@ -244,13 +251,14 @@
         if (now - statsAt >= 250) { statsAt = now; clearTimeout(statsT); statsT = null; paintStats(); }
         else if (!statsT) statsT = setTimeout(() => { statsT = null; statsAt = performance.now(); paintStats(); }, 250 - (now - statsAt));
     }
-    function mark(k) {
-        if (k === wi) return;
-        if (wi >= 0 && k === wi + 1 && words[wi] && words[k]) { words[wi].el.classList.remove('now'); words[wi].el.classList.add('past'); words[k].el.classList.add('now'); }   // passo normal: só duas palavras mudam
-        else words.forEach((w, i) => { w.el.classList.toggle('now', i === k); w.el.classList.toggle('past', i < k); });
-        const prev = wi, now = performance.now();
-        wi = k; paintStatsSoon();
-        if (lastArr && prev >= 0 && k === prev + 1) {                    // aprende o ritmo da voz (caracteres por ms) para o deslize casar com a fala
+    function mark(k, kf) {
+        if (kf == null || kf < k) kf = k;                                 // kf > k: grupo de palavras que se invertem entre os idiomas, marcado junto
+        if (k === wi && kf === wiEnd) return;
+        if (wi >= 0 && k === wi + 1 && kf === k && wiEnd === wi && words[wi] && words[k]) { words[wi].el.classList.remove('now'); words[wi].el.classList.add('past'); words[k].el.classList.add('now'); }   // passo normal: só duas palavras mudam
+        else words.forEach((w, i) => { w.el.classList.toggle('now', i >= k && i <= kf); w.el.classList.toggle('past', i < k); w.el.classList.toggle('grp', kf > k && i >= k && i <= kf); });
+        const prev = wi, prevEnd = wiEnd, now = performance.now();
+        wi = k; wiEnd = kf; paintStatsSoon();
+        if (lastArr && prev >= 0 && prevEnd === prev && kf === k && k === prev + 1) {                    // aprende o ritmo da voz (caracteres por ms) para o deslize casar com a fala
             const sample = (words[prev].e - words[prev].s + 1) / Math.max(1, now - lastArr);
             cpsEst = 0.6 * cpsEst + 0.4 * Math.min(0.05, Math.max(0.004, sample));
         }
@@ -330,10 +338,17 @@
     D.on('wordpos', (ev) => {
         if (!active() || !words.length || !spoken || spoken.text !== ev.text) return;
         const text = track.dataset.text || '';
-        const pos = text === ev.text ? ev.ci : (D.mapPos ? D.mapPos(ev.text, ev.ci, text, ev.lang || D.state.audioLang) : (ev.ci / Math.max(1, ev.len || ev.text.length)) * text.length);   // outro idioma: alinhamento palavra a palavra
-        let k = 0;
-        while (k < words.length - 1 && words[k].e <= pos) k++;
-        mark(k); markSub(k);
+        const g = text !== ev.text && D.mapGroup ? D.mapGroup(ev.text, ev.ci, text, ev.lang || D.state.audioLang) : null;
+        let k = 0, kf;
+        if (g && g.words > 1) {                  // ordem invertida entre os idiomas ("laborious diligence" = "diligência laboriosa"): o grupo é marcado JUNTO
+            while (k < words.length - 1 && words[k].e <= g.s) k++;
+            kf = k; while (kf < words.length - 1 && words[kf + 1].s < g.e) kf++;
+        } else {
+            const pos = text === ev.text ? ev.ci : (g ? g.s : (D.mapPos ? D.mapPos(ev.text, ev.ci, text, ev.lang || D.state.audioLang) : (ev.ci / Math.max(1, ev.len || ev.text.length)) * text.length));   // outro idioma: alinhamento palavra a palavra
+            while (k < words.length - 1 && words[k].e <= pos) k++;
+            kf = k;
+        }
+        mark(k, kf); markSub(k);
     });
     D.on('stop', labels); D.on('restartspeech', labels);
     D.on('open', () => { cur = null; spoken = null; setTimeout(() => sync(false), 40); });

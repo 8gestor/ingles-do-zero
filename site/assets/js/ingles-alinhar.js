@@ -97,8 +97,7 @@
         if (c && c.ver === ver) return;
         idle(() => { const k = cache.get(key); if (!k || k.ver !== ver) build(key, spoken, target, lang); });
     }
-    function mapPos(spoken, ci, target, lang) {
-        if (!spoken || !target) return 0;
+    function entry(spoken, target, lang) {
         const key = lang + '\u0001' + spoken + '\u0001' + target;
         let c = cache.get(key);
         if (!c) c = build(key, spoken, target, lang);
@@ -106,9 +105,41 @@
             // traduções novas chegaram: frase curta recalcula na hora (barato); frase longa mantém o cálculo anterior e refaz em tempo ocioso
             if (big(c)) warm(spoken, target, lang); else c = build(key, spoken, target, lang);
         }
+        return c;
+    }
+    function mapPos(spoken, ci, target, lang) {
+        if (!spoken || !target) return 0;
+        const c = entry(spoken, target, lang);
         if (!c.A.length || !c.B.length) return Math.min(target.length - 1, Math.round(ci / Math.max(1, spoken.length) * target.length));
         let i = 0; while (i < c.A.length - 1 && c.A[i].e <= ci) i++;
         return c.B[c.map[i]].s;
+    }
+    /*
+     * GRUPOS: quando a ordem das palavras se inverte entre os idiomas ("laborious diligence" = "diligência laboriosa"), marcar uma palavra de cada vez
+     * faz o destaque pular para trás e para a frente e atrapalha a leitura. Palavras faladas vizinhas cujo alinhamento volta atrás (ou cai dentro do
+     * trecho já coberto) formam UM grupo; o grupo cobre, no texto mostrado, do início da primeira ao fim da última palavra alinhada. Sem inversão,
+     * cada grupo tem uma palavra só (o mesmo ponto do `mapPos`).
+     */
+    function groups(c) {
+        if (c.gr) return c.gr;
+        const n = c.A.length, gr = new Array(n);
+        let i = 0;
+        while (i < n) {
+            let j = i, lo = c.map[i], hi = c.map[i];
+            while (j + 1 < n && (c.map[j + 1] < c.map[j] || (c.map[j + 1] >= lo && c.map[j + 1] <= hi))) { j++; lo = Math.min(lo, c.map[j]); hi = Math.max(hi, c.map[j]); }
+            for (let k = i; k <= j; k++) gr[k] = { a: lo, b: hi };
+            i = j + 1;
+        }
+        return (c.gr = gr);
+    }
+    // { s, e, words, inverted }: faixa de caracteres do grupo no texto mostrado (e = fim exclusivo); nulo se não há o que alinhar
+    function mapGroup(spoken, ci, target, lang) {
+        if (!spoken || !target) return null;
+        const c = entry(spoken, target, lang);
+        if (!c.A.length || !c.B.length) return null;
+        let i = 0; while (i < c.A.length - 1 && c.A[i].e <= ci) i++;
+        const g = groups(c)[i];
+        return { s: c.B[g.a].s, e: c.B[g.b].e, words: g.b - g.a + 1, inverted: g.b > g.a };
     }
     // traduz as palavras da frase que ainda não estão no cache (Tradutor local; até 6 ao mesmo tempo)
     const inflight = new Map();
@@ -129,6 +160,7 @@
         if (got) { ver++; save(); }
     }
     D.mapPos = mapPos;
+    D.mapGroup = mapGroup;
     D.alignWarm = warm;
     D.alignPrepare = prepare;
 

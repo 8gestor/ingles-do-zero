@@ -1036,9 +1036,46 @@ $test = @'
       var ahit = {};
       ['laborious', 'diligence', 'merchant'].forEach(function (w) {
         D().emit('wordpos', { ci: aen.indexOf(w), len: aen.length, text: aen, lang: 'en' });
-        var nw = idoc().querySelector('#lb-tele-line .tl-w.now'); ahit[w] = nw ? nw.textContent : null;
+        ahit[w] = Array.from(idoc().querySelectorAll('#lb-tele-line .tl-w.now')).map(function (x) { return x.textContent; }).join('+');
       });
-      ok('AL4 no teleprompter, quando a voz diz "laborious" acende "laboriosa", em "diligence" acende "diligência" e em "merchant" acende "comerciante"', ahit.laborious === 'laboriosa' && ahit.diligence === 'diligência' && ahit.merchant === 'comerciante', JSON.stringify(ahit));
+      ok('AL4 no teleprompter, quando a voz diz "laborious" OU "diligence" acende o GRUPO "diligência laboriosa" (as duas palavras juntas, porque em inglês a ordem se inverte; antes o destaque pulava de uma para a outra) e em "merchant" acende só "comerciante"', ahit.laborious === 'diligência+laboriosa' && ahit.diligence === 'diligência+laboriosa' && ahit.merchant === 'comerciante', JSON.stringify(ahit));
+      var gL = D().mapGroup(aen, aen.indexOf('laborious'), apt, 'en'), gD = D().mapGroup(aen, aen.indexOf('diligence'), apt, 'en'), gM = D().mapGroup(aen, aen.indexOf('merchant'), apt, 'en'), gO = D().mapGroup(apt, apt.indexOf('diligência'), aen, 'pt');
+      ok('AL7 GRUPO de palavras invertidas: "laborious" e "diligence" apontam para o MESMO grupo "diligência laboriosa"; "merchant" fica sozinha; no sentido contrário "diligência" aponta para "laborious diligence"; sem texto devolve nulo; e o mapPos continua igual', gL && gD && gL.s === gD.s && gL.e === gD.e && apt.slice(gL.s, gL.e) === 'diligência laboriosa' && gL.inverted && gL.words === 2 && gM && apt.slice(gM.s, gM.e) === 'comerciante' && !gM.inverted && gO && aen.slice(gO.s, gO.e) === 'laborious diligence' && D().mapGroup('', 0, apt, 'en') === null && D().mapPos(aen, aen.indexOf('laborious'), apt, 'en') === aat(apt, 'laboriosa'), JSON.stringify([gL, gD, gM, gO]));
+      // a frase inteira, palavra por palavra, no teleprompter: o destaque nunca volta atrás e o grupo (linha grande e linha de baixo) acende junto
+      var tfirst = [], tseq = [], tsub = [], awl = aen.match(/[A-Za-z]+/g);
+      aen.replace(/[A-Za-z]+/g, function (m0, off) {
+        D().emit('wordpos', { ci: off, len: aen.length, text: aen, lang: 'en' });
+        var all = Array.from(idoc().querySelectorAll('#lb-tele-line .tl-w')), nows = all.filter(function (x) { return x.classList.contains('now'); });
+        tfirst.push(nows.length ? all.indexOf(nows[0]) : -1);
+        tseq.push(nows.map(function (x) { return x.textContent; }).join('+') + (nows.length > 1 && nows.every(function (x) { return x.classList.contains('grp'); }) ? '#' : ''));
+        tsub.push(Array.from(idoc().querySelectorAll('#lb-tele-sub .tl-sw.now2')).map(function (x) { return x.textContent; }).join('+'));
+        return m0;
+      });
+      ok('AL8 TELEPROMPTER, frase inteira: o destaque da linha grande NUNCA volta atrás; "diligência laboriosa" acende junta (classe de grupo) nas duas palavras faladas do par; e na linha de baixo o par equivalente (laborious + diligence) também acende junto', tfirst.every(function (v, i) { return i === 0 || v >= tfirst[i - 1]; }) && tseq[awl.indexOf('laborious')] === 'diligência+laboriosa#' && tseq[awl.indexOf('diligence')] === 'diligência+laboriosa#' && tseq.every(function (x) { return (x.indexOf('+') >= 0) === (x === 'diligência+laboriosa#'); }) && tseq.filter(function (x) { return x.indexOf('#') >= 0; }).length <= 3 && tsub.some(function (x) { return /laborious\+diligence/.test(x); }), tseq.join(' | ') + ' || ' + tsub.join(' | '));
+      // o texto da leitura (modo normal): a mesma regra
+      D().setMode('single'); await wait(300); D().repaintAll(); await wait(300);
+      D().setMark(0, 0);
+      var rfirst = [], rseq = [];
+      aen.replace(/[A-Za-z]+/g, function (m0, off) {
+        D().setWordAt(off, aen.length, aen, 'en');
+        var sp0 = D().paraEl(0).querySelector('.lb-s'), all = Array.from(sp0.querySelectorAll('.wd')), nows = all.filter(function (x) { return x.classList.contains('now'); });
+        rfirst.push(nows.length ? all.indexOf(nows[0]) : -1);
+        rseq.push(nows.map(function (x) { return x.textContent; }).join('+') + (nows.length > 1 && nows.every(function (x) { return x.classList.contains('grp'); }) ? '#' : ''));
+        return m0;
+      });
+      ok('AL9 TEXTO DA LEITURA (áudio em inglês, texto em português): "laborious diligence" marca "diligência laboriosa" JUNTAS e o destaque nunca volta atrás; palavras sem inversão continuam uma de cada vez, sem classe de grupo', rfirst.every(function (v, i) { return i === 0 || v >= rfirst[i - 1]; }) && rseq[awl.indexOf('laborious')] === 'diligência+laboriosa#' && rseq[awl.indexOf('diligence')] === 'diligência+laboriosa#' && rseq.every(function (x) { return (x.indexOf('+') >= 0) === (x === 'diligência+laboriosa#'); }) && rseq.filter(function (x) { return x.indexOf('#') >= 0; }).length <= 3 && rseq.every(function (x) { return x.length > 0; }), rseq.join(' | '));
+      // a legenda (faixa de baixo): a palavra falada fica na linha de cima; a equivalente, em outra cor, acende na linha de baixo, e o par invertido acende junto
+      var lgb = idoc().getElementById('lb-legend-btn'); lgb.click(); await wait(600);
+      D().emit('piece', { p: 0, s: 0, text: aen, lang: 'en' }); await wait(200);
+      var lgSeq = [], lgGrp = [];
+      aen.replace(/[A-Za-z]+/g, function (m0, off) {
+        D().emit('wordpos', { ci: off, len: aen.length, text: aen, lang: 'en' });
+        var ls = Array.from(idoc().querySelectorAll('#lb-leg-sub .lg-sw.now2'));
+        lgSeq.push(ls.map(function (x) { return x.textContent; }).join('+')); lgGrp.push(ls.length > 1 && ls.every(function (x) { return x.classList.contains('grp'); }));
+        return m0;
+      });
+      lgb.click(); await wait(300);
+      ok('AL10 LEGENDA: quando a voz diz "laborious" ou "diligence" a linha de baixo acende o par "diligência laboriosa" JUNTO (classe de grupo), e palavras sem inversão acendem uma só', lgSeq[awl.indexOf('laborious')] === 'diligência+laboriosa' && lgSeq[awl.indexOf('diligence')] === 'diligência+laboriosa' && lgGrp[awl.indexOf('laborious')] === true && lgSeq.every(function (x, i) { return (x.indexOf('+') >= 0) === lgGrp[i]; }) && lgSeq.every(function (x) { return x.length > 0; }), lgSeq.join(' | '));
       // palavras sem parentesco de grafia (big = grande): o alinhamento usa a tradução da palavra solta pelo tradutor local
       var tdict = { house: 'casa', stands: 'fica', here: 'aqui', today: 'hoje', big: 'grande' }, tOrig = D().translateText;
       D().translateText = async function (w) { return tdict[w] || null; };

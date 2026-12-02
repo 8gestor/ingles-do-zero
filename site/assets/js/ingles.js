@@ -834,13 +834,20 @@
         if (!words.length) return;
         const D = sp._orig.length;
         // idioma da tela diferente do falado: alinha palavra a palavra (adjetivo e substantivo trocam de lugar), senão proporcional
-        const pos = sp._orig === spokenText ? charIndex : (window.DDLab && window.DDLab.mapPos ? window.DDLab.mapPos(spokenText, charIndex, sp._orig, spokenLang) : (charIndex / len) * D);
-        let k = 0;
-        while (k < words.length - 1 && words[k].e <= pos) k++;
-        if (k === tts.word) return;
-        if (tts.word >= 0 && words[tts.word]) words[tts.word].el.className = 'wd';
-        tts.word = k;
-        words[k].el.className = 'wd w now';
+        const g = sp._orig !== spokenText && window.DDLab && window.DDLab.mapGroup ? window.DDLab.mapGroup(spokenText, charIndex, sp._orig, spokenLang) : null;
+        let k = 0, kf;
+        if (g && g.words > 1) {                 // ordem invertida entre os idiomas ("laborious diligence" = "diligência laboriosa"): o grupo é marcado JUNTO, sem pular de palavra em palavra
+            while (k < words.length - 1 && words[k].e <= g.s) k++;
+            kf = k; while (kf < words.length - 1 && words[kf + 1].s < g.e) kf++;
+        } else {
+            const pos = sp._orig === spokenText ? charIndex : (g ? g.s : (window.DDLab && window.DDLab.mapPos ? window.DDLab.mapPos(spokenText, charIndex, sp._orig, spokenLang) : (charIndex / len) * D));
+            while (k < words.length - 1 && words[k].e <= pos) k++;
+            kf = k;
+        }
+        if (k === tts.word && kf === tts.wordEnd) return;
+        if (tts.word >= 0) for (let x = tts.word; x <= Math.max(tts.word, tts.wordEnd | 0); x++) if (words[x]) words[x].el.className = 'wd';
+        tts.word = k; tts.wordEnd = kf;
+        for (let x = k; x <= kf; x++) words[x].el.className = 'wd w now' + (kf > k ? ' grp' : '');
         moveBand(words[k].el);
         keepInView(words[k].el);
     }
