@@ -604,6 +604,14 @@ $test = @'
       await lmGo(); await wait(4000); var lmCom = lmCls();
       location.hash = '#/estante'; await until(function () { return !App.get('tela-leitor').atual(); }); await wait(100);
       ok('LM7 sair da tela de leitura com os painéis escondidos devolve tudo: a classe sai e o menu de baixo volta (nada fica escondido nas outras telas)', lmCom === true && lmCls() === false && lmDisp('.novo-menu') !== 'none' && lmDisp('.novo-topo') !== 'none');
+      // o botão da preferência, na tela Dados
+      location.hash = '#/dados'; await until(function () { return !!document.getElementById('dad-limpo'); }); CFG.set('readLang', 'pt'); await wait(150);
+      var lmB = function (v) { return document.getElementById('dad-limpo-' + v); };
+      lmB('off').click(); var lmS1 = lmLS.getRaw('dd-ingles-limpo', 'auto'), lmP1 = lmB('off').getAttribute('aria-pressed') === 'true' && lmB('auto').getAttribute('aria-pressed') === 'false';
+      lmB('on').click(); var lmS2 = lmLS.getRaw('dd-ingles-limpo', 'auto');
+      lmB('auto').click(); var lmS3 = lmLS.getRaw('dd-ingles-limpo', 'auto');
+      ok('LM8 BOTÃO na tela Dados: três opções (Automática, Sempre, Nunca) gravam auto, on e off no aparelho (a mesma preferência do app de hoje) e a escolhida fica marcada; texto em português e em inglês', document.querySelectorAll('#dad-limpo button').length === 3 && lmS1 === 'off' && lmP1 && lmS2 === 'on' && lmS3 === 'auto' && lmB('auto').getAttribute('aria-pressed') === 'true' && /Automática/.test(lmB('auto').textContent) && (CFG.set('readLang', 'en'), await wait(100), /Automatic/.test(lmB('auto').textContent)), 'off=' + lmS1 + ' on=' + lmS2 + ' auto=' + lmS3);
+      CFG.set('readLang', 'en');
       lmTouch(false); lmLS.setRaw('dd-ingles-limpo', 'auto'); CFG.set('audioLang', 'en'); CFG.set('readLang', 'en');
       location.hash = '#/estante'; CFG.set('audioLang', 'en'); CFG.set('readLang', 'en');
     } catch (e) { fails++; out.push('FAIL exceção: ' + e + ' ' + (e && e.stack ? e.stack.split('\n')[1] : '')); }

@@ -4,12 +4,13 @@
  * Backup funciona SEM conta e sem sincronização; em aparelhos que não baixam arquivos (e-reader, TV) o botão Baixar mostra o texto para copiar,
  * e há "Colar texto" para carregar.
  */
-App.define('telas-dados', ['eventos', 'config', 'rotas', 'dados', 'nuvem'], function (deps) {
+App.define('telas-dados', ['eventos', 'config', 'rotas', 'dados', 'nuvem', 'armazem'], function (deps) {
     'use strict';
     const { eventos, config, rotas, dados, nuvem } = deps;
     const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
     const L = {
         pt: {
+            lpH: 'Leitura limpa (celular, tablet, e-reader, TV)', lpP: 'Enquanto a narração toca, os painéis saem da tela e ficam só o texto, a marcação e a narração; o toque na tela traz os controles de volta. Automática: só em aparelhos sem mouse (no computador nada muda). Sempre: em qualquer aparelho. Nunca: os controles ficam sempre à vista.', lpAuto: 'Automática', lpOn: 'Sempre', lpOff: 'Nunca',
             titulo: 'Dados e conta', bkH: 'Backup do progresso (arquivo)', bkP: 'Leve o seu progresso de um site ou aparelho para outro, sem precisar de conta: baixe o arquivo aqui e carregue lá. Nada é apagado, os dados são somados. O texto dos livros não vai no arquivo.',
             dl: 'Baixar progresso', up: 'Carregar progresso', paste: 'Colar texto', go: 'Importar texto colado', ph: 'Cole aqui o conteúdo do arquivo de progresso', done: 'Progresso carregado', days: 'dias de estudo', cards: 'palavras salvas novas', books: 'livros com posição guardada (aplicada quando o livro entrar na biblioteca)',
             saved: 'Arquivo gerado.', copy: 'Este aparelho não baixa arquivos. Copie o texto abaixo e guarde (ou cole no outro aparelho).', bad: 'Este arquivo não é um backup de progresso deste site.', fail: 'Não foi possível ler o arquivo.',
@@ -18,6 +19,7 @@ App.define('telas-dados', ['eventos', 'config', 'rotas', 'dados', 'nuvem'], func
             in: 'Conectado', as: 'como', last: 'Última sincronização', never: 'ainda não', now: 'Sincronizar agora', out2: 'Sair', syncing: 'Sincronizando…', offline: 'Sem conexão: o progresso continua salvo aqui e sobe quando voltar.', session: 'A sessão venceu. Entre de novo.', ok: 'Tudo sincronizado.'
         },
         en: {
+            lpH: 'Clean reading (phone, tablet, e-reader, TV)', lpP: 'While the narration plays, the panels leave the screen and only the text, the highlighting and the narration remain; a tap brings the controls back. Automatic: only on devices without a mouse (on a computer nothing changes). Always: on any device. Never: the controls stay always visible.', lpAuto: 'Automatic', lpOn: 'Always', lpOff: 'Never',
             titulo: 'Data and account', bkH: 'Progress backup (file)', bkP: 'Take your progress from one site or device to another without an account: download the file here and load it there. Nothing is deleted, data is added together. Book text is not in the file.',
             dl: 'Download progress', up: 'Load progress', paste: 'Paste text', go: 'Import pasted text', ph: 'Paste the content of the progress file here', done: 'Progress loaded', days: 'study days', cards: 'new saved words', books: 'books with a saved position (applied when the book enters the library)',
             saved: 'File created.', copy: 'This device cannot download files. Copy the text below and keep it (or paste it on the other device).', bad: 'This file is not a progress backup for this site.', fail: 'The file could not be read.',
@@ -94,10 +96,25 @@ App.define('telas-dados', ['eventos', 'config', 'rotas', 'dados', 'nuvem'], func
             bNow.addEventListener('click', () => nuvem.sincronizar('manual')); bOut.addEventListener('click', () => nuvem.sair());
             el.append(ct);
 
-            desligar.push(eventos.on('nuvem-estado', pintaConta), eventos.on('config-mudou', (d) => { if (d.chave === 'readLang') { pintaBk(); pintaConta(); } }));
+            /* ---- leitura limpa: Automática (padrão) · Sempre · Nunca ---- */
+            const lp = h('section', 'novo-card'); lp.id = 'dad-limpo';
+            const lpH = h('h2', 'novo-h2'), lpP = h('p', 'sis-linha'), lpL = h('div', 'novo-linha'); lpL.setAttribute('role', 'group');
+            const lpB = {};
+            [['auto', 'lpAuto'], ['on', 'lpOn'], ['off', 'lpOff']].forEach(([v, k]) => {
+                const b = h('button', 'novo-btn'); b.type = 'button'; b.id = 'dad-limpo-' + v; lpB[v] = [b, k];
+                b.addEventListener('click', () => { deps.armazem.ls.setRaw('dd-ingles-limpo', v); pintaLimpo(); });
+                lpL.append(b);
+            });
+            const pintaLimpo = () => {
+                const atual = deps.armazem.ls.getRaw('dd-ingles-limpo', 'auto'), p = atual === 'on' || atual === 'off' ? atual : 'auto';
+                lpH.textContent = t('lpH'); lpP.textContent = t('lpP');
+                Object.keys(lpB).forEach((v) => { const [b, k] = lpB[v]; b.textContent = t(k); b.setAttribute('aria-pressed', String(v === p)); b.style.fontWeight = v === p ? '700' : ''; b.style.textDecoration = v === p ? 'underline' : ''; });
+            };
+            lp.append(lpH, lpP, lpL); el.append(lp);
+            desligar.push(eventos.on('nuvem-estado', pintaConta), eventos.on('config-mudou', (d) => { if (d.chave === 'readLang') { pintaBk(); pintaConta(); pintaLimpo(); } }));
             // ao sair da tela, solta as escutas (rota-mudou dispara depois de montar a nova)
             desligar.push(eventos.on('rota-mudou', (r) => { if (r.rota !== '/dados') { desligar.forEach((f) => f()); desligar = []; } }));
-            pintaBk(); pintaConta();
+            pintaBk(); pintaConta(); pintaLimpo();
         }
     });
     return {};

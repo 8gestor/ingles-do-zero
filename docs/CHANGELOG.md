@@ -1,6 +1,15 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-02 · Traduções prontas no catálogo (opção A) e botão da leitura limpa
+
+- **Decisões do autor ("1 ok, 2 a, 3 ok pode"):** publicar a leitura limpa e o conserto de layout (publicado: deploy do commit `b217704` conferido no site); para a **tradução no celular, opção A** (traduções prontas dos livros da Biblioteca dentro do site); criar o **botão** da preferência da leitura limpa.
+- **Botão da leitura limpa:** Configurações do app de hoje (`#lb-limpo-cfg`: Automática · Sempre · Nunca) e tela Dados do app novo (`#dad-limpo`); a mesma preferência `dd-ingles-limpo` nos dois; texto em português e inglês.
+- **Traduções prontas (`ingles-catalogo.js`, app de hoje):** `assets/livros/<chave>.pt.json` (v1, alinhado frase a frase com o texto; formato e fluxo em `assets/livros/LEIAME.md`). Ao abrir um livro do roteiro (ou das primeiras histórias), a tradução pronta entra, fica gravada no banco (`tr`, chave `id:parágrafo`) e **substitui** a tradução automática guardada (era só cache de máquina). **Arquivo que não casa com o texto, ou que não existe, é ignorado.** A tela declara a origem ("automática, ainda em revisão pelo autor"). Botão **Exportar tradução para o catálogo**: aparece num livro do catálogo todo traduzido pelo Tradutor do Chrome e baixa o arquivo pronto (sem download, mostra o texto para copiar). Funciona em qualquer aparelho, sem internet e sem enviar texto a ninguém.
+- **Ainda não há nenhum arquivo de tradução no catálogo:** falta gerar um por livro (computador, "Traduzir tudo" + exportar) e **o autor revisar (Q8)**. Até lá o celular continua sem tradução nesses livros. O app novo ainda não lê o catálogo (só o app de hoje; o app novo usa o mesmo banco, então já mostra o que o app de hoje aplicou).
+- **Testes:** `test_ingles_modulos.ps1` 272 → **279** (LP9 botão; CT1–CT6 catálogo: entra, declara a origem, ignora arquivo torto e ausente, substitui a automática, exporta, esconde onde não cabe); `test_novo_leitor.ps1` 96 → **97** (LM8 botão). **Conferido por mutação** (aceitar arquivo torto e mostrar o botão num livro que já veio do catálogo fazem testes falharem).
+- **Processo:** a publicação foi feita numa pasta separada (`ingles-pub3`, worktree) porque outra sessão estava com alterações não commitadas na pasta principal (tela Escrever).
+
 ## 2026-12-02 · Leitura limpa nos aparelhos sem mouse, bateria de aparelhos e a tradução no celular
 
 - **Pedido do autor:** testar nas várias tecnologias antes de publicar; no celular a narração toca e a tradução não; nos aparelhos que não são PC, os painéis de configuração saem da tela na leitura e ficam só o texto, a marcação e a narração, e o toque na tela traz os controles de volta.

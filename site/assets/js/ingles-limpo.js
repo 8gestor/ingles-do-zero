@@ -62,5 +62,36 @@
     }, true);
     document.addEventListener('keydown', () => { if (limpo) desligar(); if (limpo || t || podeLimpar()) armar(VOLTA); }, true);
 
+    /* o botão da preferência, em Configurações: Automática (padrão) · Sempre · Nunca */
+    const TXT = {
+        pt: { h: 'Leitura limpa (celular, tablet, e-reader, TV)', ajuda: 'Para que serve: enquanto a narração toca, os painéis saem da tela e ficam só o texto, a marcação e a narração; o toque na tela traz os controles de volta. "Automática" faz isso só em aparelhos sem mouse (no computador nada muda); "Sempre" faz em qualquer aparelho; "Nunca" mantém os controles sempre à vista.', auto: 'Automática', on: 'Sempre', off: 'Nunca' },
+        en: { h: 'Clean reading (phone, tablet, e-reader, TV)', ajuda: 'What it is for: while the narration plays, the panels leave the screen and only the text, the highlighting and the narration remain; a tap brings the controls back. "Automatic" does this only on devices without a mouse (on a computer nothing changes); "Always" does it on any device; "Never" keeps the controls always visible.', auto: 'Automatic', on: 'Always', off: 'Never' }
+    };
+    function pintarCfg() {
+        const box = document.getElementById('lb-limpo-cfg'); if (!box) return;
+        const x = TXT[D.state.readLang] || TXT.pt, p = preferencia();
+        box.querySelector('h2').textContent = x.h; box.querySelector('p').textContent = x.ajuda;
+        box.querySelectorAll('button').forEach((b) => { b.textContent = x[b.dataset.v]; b.classList.toggle('on', b.dataset.v === p); b.setAttribute('aria-pressed', String(b.dataset.v === p)); });
+    }
+    (function montarCfg() {
+        const cfg = document.getElementById('lb-pane-cfg'); if (!cfg || document.getElementById('lb-limpo-cfg')) return;
+        const box = document.createElement('div'); box.id = 'lb-limpo-cfg';
+        const h2 = document.createElement('h2'), ajuda = document.createElement('p'), linha = document.createElement('div');
+        ajuda.className = 'lb-help'; linha.className = 'lb-eng-row'; linha.setAttribute('role', 'group');
+        ['auto', 'on', 'off'].forEach((v) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'lb-btn'; b.dataset.v = v;
+            b.addEventListener('click', () => {
+                try { if (v === 'auto') localStorage.removeItem(PREF); else localStorage.setItem(PREF, v); } catch (e) { /* sem armazenamento: vale só até recarregar */ }
+                if (v === 'off') parar(); else armar();
+                pintarCfg();
+            });
+            linha.append(b);
+        });
+        box.append(h2, ajuda, linha);
+        const nota = document.getElementById('lb-note'); cfg.insertBefore(box, nota || null);
+        pintarCfg();
+    })();
+    D.on('lang', pintarCfg);
+
     D.limpo = { ligado: () => limpo, semMouse, preferencia, ESPERA, VOLTA };
 })();

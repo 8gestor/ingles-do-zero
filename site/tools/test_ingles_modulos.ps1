@@ -17,6 +17,9 @@ $repo = Split-Path -Parent $PSScriptRoot
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('dd-mod-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $tmp | Out-Null
 robocopy $repo $tmp /E /XD .git .github /NFL /NDL /NJH /NJS /NP | Out-Null
+# catálogo de teste (CT): uma tradução pronta que casa com o texto e outra que não casa
+[IO.File]::WriteAllText((Join-Path $tmp 'assets\livros\teste-catalogo.pt.json'), '{"v":1,"chave":"teste-catalogo","de":"en","para":"pt","origem":"Tradução de teste","paras":[["Primeira frase aqui hoje.","Segunda frase aqui hoje."],["Terceira frase aqui hoje."]]}', (New-Object System.Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText((Join-Path $tmp 'assets\livros\teste-torto.pt.json'), '{"v":1,"chave":"teste-torto","de":"en","para":"pt","paras":[["Só uma frase."],["Terceira frase aqui hoje."]]}', (New-Object System.Text.UTF8Encoding($false)))
 
 $test = @'
 <script>
@@ -1289,6 +1292,39 @@ $test = @'
       bkTa.value = '{"x":1}'; idoc().getElementById('lb-bk-go').click(); await until(function () { return /(não é um backup|not a progress backup)/.test(idoc().getElementById('lb-bk-status').textContent); }, 60000);
       ok('BK10 texto colado que não é backup mostra aviso claro', /(não é um backup|not a progress backup)/.test(idoc().getElementById('lb-bk-status').textContent), idoc().getElementById('lb-bk-status').textContent.slice(0, 80));
       ok('BK11 o backup funciona com a sincronização desligada (sem configuração, sem conta)', !bkW.DD_SYNC.url && !!bkV.length);
+      // ===================== CT. traduções prontas do catálogo: funcionam sem o Tradutor do Chrome (celular, tablet, e-reader, TV) =====================
+      var ctTxt = 'First sentence here today. Second sentence here today.\n\nThird sentence here today.';
+      var ctNovo = async function (titulo, chave) {
+        await D().addText(titulo, ctTxt); await until(function () { return D().doc && D().doc.title === titulo; }, 20000); await wait(500);
+        var d0 = D().doc; if (chave) d0.x = Object.assign({}, d0.x, { roteiro: chave }); return d0;
+      };
+      post({ type: 'readlang', value: 'pt' }); post({ type: 'audiolang', value: 'pt' }); await wait(300);
+      var ctDoc = await ctNovo('Catalogo teste', 'teste-catalogo');
+      var ctRes = await D().catalogo.aplicar(ctDoc), ctB0 = await D().db.get('tr', ctDoc.id + ':0'), ctB1 = await D().db.get('tr', ctDoc.id + ':1'); await wait(300);
+      ok('CT1 tradução pronta do catálogo: as frases em português entram (parágrafos 0 e 1), ficam gravadas no banco, o livro é marcado como vindo do catálogo e a tela mostra o português sem precisar do Tradutor', ctRes === true && ctDoc.tr[0][1] === 'Segunda frase aqui hoje.' && ctDoc.tr[1][0] === 'Terceira frase aqui hoje.' && ctB0 && ctB0[0] === 'Primeira frase aqui hoje.' && !!ctB1 && ctDoc.x.trCat === 'Tradução de teste' && /Primeira frase aqui hoje\./.test(idoc().getElementById('lb-text').textContent), JSON.stringify(ctDoc.tr));
+      ok('CT2 a tela declara a origem ("tradução automática, ainda em revisão pelo autor") e o botão de exportar fica escondido num livro que já veio do catálogo', !idoc().getElementById('lb-cat-nota').hidden && /catálogo/.test(idoc().getElementById('lb-cat-nota').textContent) && idoc().getElementById('lb-export-tr').hidden === true);
+      D().$('lb-back').click(); await wait(300);
+      var ctTorto = await ctNovo('Torto teste', 'teste-torto'), ctRt = await D().catalogo.aplicar(ctTorto);
+      D().$('lb-back').click(); await wait(300);
+      var ctAus = await ctNovo('Ausente teste', 'nao-existe-no-catalogo'), ctRa = await D().catalogo.aplicar(ctAus);
+      ok('CT3 arquivo que NÃO casa com o texto (número de frases diferente) é ignorado, e arquivo que não existe também: o livro abre normal, sem tradução pronta e sem erro', ctRt === false && !(ctTorto.tr[1] && ctTorto.tr[1][0] === 'Terceira frase aqui hoje.') && !(ctTorto.x && ctTorto.x.trCat) && ctRa === false && !(ctAus.x && ctAus.x.trCat) && D().catalogo.alinhado({ v: 1, paras: [['a']] }, { paras: [{ s: ['x', 'y'] }] }) === false);
+      D().$('lb-back').click(); await wait(300);
+      var ctKeep = await ctNovo('Mantem teste', 'teste-catalogo'); ctKeep.tr[0] = ['Tradução automática antiga.', 'Outra antiga.'];
+      D().emit('open', ctKeep); await until(function () { return !!ctKeep.x.trCat; }, 8000); await wait(200);
+      ok('CT4 ao abrir o livro o catálogo entra sozinho (evento de abertura) e SUBSTITUI a tradução automática que já estava guardada (ela é só cache de máquina): o parágrafo 0 passa a ser o do catálogo', ctKeep.tr[0][0] === 'Primeira frase aqui hoje.' && ctKeep.tr[1][0] === 'Terceira frase aqui hoje.' && !!ctKeep.x.trCat);
+      D().$('lb-back').click(); await wait(300);
+      var ctEx = await ctNovo('Exporta teste', 'teste-export'); ctEx.tr[0] = ['Primeira exportada.', 'Segunda exportada.']; ctEx.tr[1] = ['Terceira exportada.'];
+      D().emit('lang', 'pt'); await wait(200);
+      var ctBlob = null; W().URL.createObjectURL = function (b) { ctBlob = b; return 'blob:teste'; };
+      var ctVis = idoc().getElementById('lb-export-tr').hidden === false; idoc().getElementById('lb-export-tr').click(); await wait(200);
+      var ctJson = ctBlob ? JSON.parse(await ctBlob.text()) : null;
+      ok('CT5 EXPORTAR: num livro do catálogo todo traduzido pelo Tradutor do Chrome aparece o botão; o arquivo baixado é v1, com a chave, a origem declarada e as frases alinhadas com o texto, pronto para ir para assets/livros/', ctVis && !!ctJson && ctJson.v === 1 && ctJson.chave === 'teste-export' && ctJson.de === 'en' && ctJson.para === 'pt' && /não revisada/.test(ctJson.origem) && D().catalogo.alinhado(ctJson, ctEx) && ctJson.paras[1][0] === 'Terceira exportada.' && /teste-export\.pt\.json/.test(idoc().getElementById('lb-cat-nota').textContent), ctJson ? JSON.stringify(ctJson.paras) : 'sem arquivo');
+      ctEx.tr[1] = undefined; D().emit('lang', 'pt'); await wait(100); var ctSemTudo = idoc().getElementById('lb-export-tr').hidden === true;
+      D().$('lb-back').click(); await wait(300);
+      var ctProp = await ctNovo('Texto proprio', null); ctProp.tr[0] = ['a', 'b']; ctProp.tr[1] = ['c']; D().emit('lang', 'pt'); await wait(100);
+      ok('CT6 o botão de exportar só aparece onde faz sentido: some quando a tradução ainda está incompleta e nunca aparece em texto do próprio aluno (sem chave de catálogo)', ctSemTudo && idoc().getElementById('lb-export-tr').hidden === true);
+      D().$('lb-back').click(); await wait(300);
+      post({ type: 'readlang', value: 'en' }); post({ type: 'audiolang', value: 'en' }); await wait(300);
       // (este bloco roda por último de propósito: ele usa uma voz falsa que nunca termina, o que distorce a estimativa de velocidade da voz que o app aprende; nos testes seguintes isso atrapalhava)
       await D().addText('Limpo teste', 'First sentence here today. Second sentence here today.\n\nThird sentence here today. Fourth sentence here today.');
       await until(function () { return D().doc && D().doc.title === 'Limpo teste'; }, 20000);
@@ -1327,6 +1363,11 @@ $test = @'
       D().startTts(0, 0); await until(function () { return D().tts.playing; }, 5000); await wait(D().limpo.ESPERA + 1000);
       ok('LP7b no padrão com mouse (hover + ponteiro fino) nada muda: o computador continua como era, com os controles sempre à vista', D().limpo.semMouse() === !lFino && lcls() === !lFino, 'mouse=' + lFino + ' limpo=' + lcls());
       D().stopTts(); await wait(200);
+      var lpBt = function (v) { return Array.from(idoc().querySelectorAll('#lb-limpo-cfg button')).filter(function (b) { return b.dataset.v === v; })[0]; };
+      lpBt('off').click(); var lpS1 = lw.localStorage.getItem('dd-ingles-limpo'), lpP1 = lpBt('off').getAttribute('aria-pressed') === 'true' && lpBt('auto').getAttribute('aria-pressed') === 'false';
+      lpBt('on').click(); var lpS2 = lw.localStorage.getItem('dd-ingles-limpo'), lpM2 = D().limpo.semMouse();
+      lpBt('auto').click(); var lpS3 = lw.localStorage.getItem('dd-ingles-limpo');
+      ok('LP9 BOTÃO em Configurações: três opções (Automática, Sempre, Nunca); "Nunca" grava off, "Sempre" grava on e força o modo, "Automática" volta ao padrão; a opção escolhida fica marcada', idoc().querySelectorAll('#lb-limpo-cfg button').length === 3 && lpS1 === 'off' && lpP1 && lpS2 === 'on' && lpM2 === true && lpS3 === null && lpBt('auto').getAttribute('aria-pressed') === 'true' && D().limpo.preferencia() === 'auto' && /Autom/.test(lpBt('auto').textContent), 'off=' + lpS1 + ' on=' + lpS2 + ' auto=' + lpS3);
       lw.localStorage.setItem('dd-ingles-limpo', 'on'); D().setMode('tele'); await wait(500);
       D().startTts(0, 0); await until(function () { return D().tts.playing; }, 5000); await wait(D().limpo.ESPERA + 1000);
       ok('LP8 no teleprompter (que já é tela limpa e tem o seu próprio modo imersivo) a leitura limpa não se mistura: a classe não é aplicada', lcls() === false, 'limpo=' + lcls());
