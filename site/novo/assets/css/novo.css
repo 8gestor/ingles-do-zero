@@ -91,3 +91,6 @@ body { margin: 0; background: var(--c-bg, #f4ecd8); color: var(--c-text, #222); 
 }
 /* aparelhos grandes de longe (TV): letra e alvos maiores */
 @media (min-width: 1600px) { .lei-folha { flex-basis: 440px; font-size: 1.15rem; } .lei-btn, .lei-aba { min-height: 56px; } }
+/* palavras que se invertem entre os idiomas ("laborious diligence" = "diligência laboriosa") são marcadas JUNTAS: sublinhado pontilhado contínuo,
+   que também aparece em preto e branco; não muda o tamanho do texto (nada pula na tela) */
+.wd.now.grp { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 3px; }

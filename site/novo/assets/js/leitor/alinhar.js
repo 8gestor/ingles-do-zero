@@ -101,8 +101,7 @@ App.define('alinhar', ['armazem'], function (deps) {
             if (c && c.ver === ver) return;
             ocioso(() => { const x = cache.get(k); if (!x || x.ver !== ver) construir(k, falado, alvo, idioma); });
         }
-        function mapPos(falado, ci, alvo, idioma) {
-            if (!falado || !alvo) return 0;
+        function entrada(falado, alvo, idioma) {
             const k = idioma + '\u0001' + falado + '\u0001' + alvo;
             let c = cache.get(k);
             if (!c) c = construir(k, falado, alvo, idioma);
@@ -110,9 +109,41 @@ App.define('alinhar', ['armazem'], function (deps) {
                 // traduções novas chegaram: frase curta recalcula na hora (barato); frase longa mantém o cálculo anterior e refaz em tempo ocioso
                 if (grande(c)) aquecer(falado, alvo, idioma); else c = construir(k, falado, alvo, idioma);
             }
+            return c;
+        }
+        function mapPos(falado, ci, alvo, idioma) {
+            if (!falado || !alvo) return 0;
+            const c = entrada(falado, alvo, idioma);
             if (!c.A.length || !c.B.length) return Math.min(alvo.length - 1, Math.round(ci / Math.max(1, falado.length) * alvo.length));
             let i = 0; while (i < c.A.length - 1 && c.A[i].e <= ci) i++;
             return c.B[c.map[i]].s;
+        }
+        /*
+         * GRUPOS: quando a ordem das palavras se inverte entre os idiomas ("laborious diligence" = "diligência laboriosa"), marcar uma palavra de cada
+         * vez faz o destaque pular para trás e para a frente e atrapalha a leitura. Palavras faladas vizinhas cujo alinhamento volta atrás (ou cai
+         * dentro do trecho já coberto) formam UM grupo; o grupo cobre, no texto mostrado, do início da primeira ao fim da última palavra alinhada.
+         * Palavras sem inversão formam grupo de uma palavra só (igual ao `mapPos`).
+         */
+        function grupos(c) {
+            if (c.gr) return c.gr;
+            const n = c.A.length, gr = new Array(n);
+            let i = 0;
+            while (i < n) {
+                let j = i, lo = c.map[i], hi = c.map[i];
+                while (j + 1 < n && (c.map[j + 1] < c.map[j] || (c.map[j + 1] >= lo && c.map[j + 1] <= hi))) { j++; lo = Math.min(lo, c.map[j]); hi = Math.max(hi, c.map[j]); }
+                for (let k = i; k <= j; k++) gr[k] = { a: lo, b: hi, n: j - i + 1, inicio: i, fim: j };
+                i = j + 1;
+            }
+            return (c.gr = gr);
+        }
+        // { s, e, palavras, invertido }: faixa de caracteres do grupo no texto mostrado (e = fim exclusivo); nulo se não há o que alinhar
+        function mapGrupo(falado, ci, alvo, idioma) {
+            if (!falado || !alvo) return null;
+            const c = entrada(falado, alvo, idioma);
+            if (!c.A.length || !c.B.length) return null;
+            let i = 0; while (i < c.A.length - 1 && c.A[i].e <= ci) i++;
+            const g = grupos(c)[i];
+            return { s: c.B[g.a].s, e: c.B[g.b].e, palavras: g.b - g.a + 1, invertido: g.b > g.a };
         }        // traduz as palavras da frase que ainda não estão no cache (até 6 ao mesmo tempo); o alinhamento melhora sozinho quando chegam
         const emVoo = new Map();
         async function preparar(texto, idioma) {
@@ -131,7 +162,7 @@ App.define('alinhar', ['armazem'], function (deps) {
             await Promise.all([rodar(), rodar(), rodar(), rodar(), rodar(), rodar()]);
             if (obteve) { ver++; salvar(); }
         }
-        return { mapPos, aquecer, preparar, versao: () => ver, palavras: () => wt };
+        return { mapPos, mapGrupo, aquecer, preparar, versao: () => ver, palavras: () => wt };
     }
     return { criar, tokens, sim, lev };
 });

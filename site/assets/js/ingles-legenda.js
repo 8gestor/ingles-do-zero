@@ -88,8 +88,14 @@
     }
     // a palavra equivalente na linha de baixo (outro idioma), em outra cor
     function markSub(k) {
-        subWords.forEach((w) => w.el.classList.remove('now2'));
+        subWords.forEach((w) => { w.el.classList.remove('now2'); w.el.classList.remove('grp'); });
         if (!subWords.length || sub.classList.contains('wait') || k < 0 || !words[k]) return;
+        const g = D.mapGroup ? D.mapGroup(mainTxt, words[k].s, subTxt, mainLn || D.state.audioLang) : null;
+        if (g && g.words > 1) {                  // ordem invertida entre os idiomas: o grupo equivalente acende JUNTO, sem pular de palavra em palavra
+            let any = false;
+            subWords.forEach((w) => { if (w.s < g.e && w.e > g.s) { w.el.classList.add('now2'); w.el.classList.add('grp'); any = true; } });
+            if (any) return;
+        }
         const c = D.mapPos ? D.mapPos(mainTxt, words[k].s, subTxt, mainLn || D.state.audioLang) : 0;
         let j = 0; subWords.forEach((w, i) => { if (w.s <= c) j = i; });
         subWords[j].el.classList.add('now2');

@@ -465,3 +465,6 @@ html body.paper-mode .lb-rot .lb-rot-h, html body .lb-rot .lb-rot-h, html body .
 .lb-vadd .lb-sync-form .lb-input { margin: 0; }
 .lb-vweek .lb-week-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
 .lb-vweek-chip { min-height: 44px; }
+/* palavras que se invertem entre os idiomas ("laborious diligence" = "diligência laboriosa") são marcadas JUNTAS: sublinhado pontilhado contínuo
+   (aparece também em preto e branco) e sem mudar o tamanho do texto, para nada pular na tela */
+html body[class] .wd.now.grp, html body[class] .tl-w.now.grp, html body[class] .tl-sw.now2.grp, html body[class] .lg-sw.now2.grp { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 3px; }
