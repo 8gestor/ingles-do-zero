@@ -46,3 +46,48 @@ body { margin: 0; background: var(--c-bg, #f4ecd8); color: var(--c-text, #222); 
 .lei-acao { border: 0; border-radius: 0; border-right: 1px solid rgba(0,0,0,.12); }
 .lei-btn:disabled { opacity: .5; cursor: default; }
 .lei-btn:focus-visible, .lei-volta:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* folha "Comentar o trecho" (R2.5h). Celular: sobe de baixo. A partir de 900 px: coluna ao lado do texto. Sem depender de cor: aba ativa em
+   negrito com traço, ✓ e ○ são texto, o ponto na margem é o caractere ●. */
+.lei-corpo { display: block; }
+.lei-folha { position: fixed; left: 0; right: 0; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); z-index: 6; max-height: 62vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    box-sizing: border-box; padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--c-bg, #f4ecd8); color: var(--c-text, #222);
+    border-top: 2px solid var(--c-text, #222); border-radius: 16px 16px 0 0; box-shadow: 0 -10px 24px rgba(0,0,0,.18); }
+.lei-folha[hidden] { display: none; }
+.lei-alca { width: 36px; height: 4px; border-radius: 2px; background: currentColor; opacity: .3; margin: 0 auto 8px; }
+.lei-folha-cab { display: flex; align-items: flex-start; gap: 8px; }
+.lei-cita { flex: 1; min-width: 0; margin: 0 0 8px; padding-left: 10px; border-left: 3px solid currentColor; font-size: .85rem; color: var(--c-dim, #555); overflow-wrap: anywhere; max-height: 5.2em; overflow: hidden; }
+.lei-fecha { flex: none; }
+.lei-abas { display: flex; gap: 4px; margin-bottom: 8px; border-bottom: 1px solid rgba(0,0,0,.2); }
+.lei-aba { min-height: 44px; padding: 0 14px; font: inherit; font-size: .85rem; color: var(--c-dim, #555); background: transparent; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+.lei-aba[aria-selected="true"] { color: var(--c-text, #222); font-weight: 700; border-bottom-color: currentColor; }
+.lei-aba:focus-visible, .lei-caixa:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.lei-painel[hidden] { display: none; }
+.lei-pergunta { display: block; margin: 0 0 6px; font-size: .85rem; font-weight: 600; }
+.lei-caixa { display: block; width: 100%; box-sizing: border-box; min-height: 96px; padding: 8px 10px; font: inherit; font-size: 1rem; line-height: 1.5; color: inherit; background: transparent; border: var(--border-tech, 1px solid currentColor); border-radius: 8px; resize: vertical; }
+.lei-dica, .lei-ctx-fonte, .lei-subtitulo, .lei-contagem { margin: 6px 0; font-size: .78rem; color: var(--c-dim, #555); }
+.lei-retorno { list-style: none; margin: 8px 0 0; padding: 0; font-size: .85rem; }
+.lei-retorno li { margin: 2px 0; }
+.lei-retorno li.falta { font-style: italic; }
+.lei-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.lei-forte { font-weight: 600; background: var(--c-text, #222); color: var(--c-bg, #f4ecd8); }
+.lei-forte:disabled { opacity: .5; }
+.lei-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 1px dashed rgba(0,0,0,.25); }
+.lei-item-texto { flex: 1; min-width: 0; margin: 0; font-size: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lei-apagar { flex: none; font-size: .78rem; }
+.lei-ctx { margin: 4px 0; font-size: .9rem; }
+.lei-folha-estado { min-height: 1.2em; margin: 6px 0 0; font-size: .8rem; color: var(--c-dim, #555); }
+.lei-folha-estado.erro { color: #b3261e; font-weight: 600; }
+.lb-s.tem-nota::after { content: '\00a0\25CF'; font-size: .6em; vertical-align: super; line-height: 0; }       /* ● na margem da frase com nota */
+@media (prefers-reduced-motion: no-preference) { .lei-folha { animation: lei-sobe .18s ease-out; } }
+@keyframes lei-sobe { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* tablet e PC: o texto fica à esquerda e a folha vira coluna na margem direita, sem cobrir a leitura */
+@media (min-width: 900px) {
+    .novo-vista.lei-larga { max-width: 1180px; }
+    .lei-corpo { display: flex; align-items: flex-start; gap: 24px; }
+    .lei-corpo .lb-wrap { flex: 1 1 auto; min-width: 0; }
+    .lei-folha { position: sticky; top: 64px; bottom: auto; left: auto; right: auto; flex: 0 0 340px; max-height: calc(100vh - 150px); padding-bottom: 14px;
+        border: var(--border-tech, 1px solid rgba(0,0,0,.25)); border-radius: 12px; box-shadow: none; animation: none; }
+    .lei-alca { display: none; }
+}
+/* aparelhos grandes de longe (TV): letra e alvos maiores */
+@media (min-width: 1600px) { .lei-folha { flex-basis: 440px; font-size: 1.15rem; } .lei-btn, .lei-aba { min-height: 56px; } }

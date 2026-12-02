@@ -1,6 +1,6 @@
 # 10 · R2 · Motor Narrador (mapa do que existe e desenho proposto)
 
-> **Estado: desenho APROVADO em 2026-11-22 (decisões na seção 6). Andamento: R2.1 FEITA (22/11/2026); R2.2, R2.3 e R2.4 FEITAS (23/11/2026, ver seções 8 e 9); R2.5 (Leitor) TÉCNICA FEITA (seções 10 a 12): texto, Tradutor, Fonte, página, marcação, alinhamento, setas, posição estável e a tela `#/ler/<livro>`; faltam as telas Comentar, Escrever e Minhas notas.** Itens **(?)** restantes são decisões do autor.
+> **Estado: desenho APROVADO em 2026-11-22 (decisões na seção 6). Andamento: R2.1 FEITA (22/11/2026); R2.2, R2.3 e R2.4 FEITAS (23/11/2026, ver seções 8 e 9); R2.5 (Leitor) TÉCNICA FEITA (seções 10 a 12): texto, Tradutor, Fonte, página, marcação, alinhamento, setas, posição estável e a tela `#/ler/<livro>`; a folha Comentar está FEITA (seção 13); faltam as telas Escrever e Minhas notas.** Itens **(?)** restantes são decisões do autor.
 > Contexto: `07-desenho-reconstrucao.md` (fase R2, motores), `08-paridade.md` (contrato: áreas `c5 c6 V X Y Z AR AL G`), `09-nucleo-novo.md` (núcleo pronto).
 > **Princípio da R2: mover sem mudar o comportamento.** Melhorias vêm depois da paridade, uma por vez, com teste.
 
@@ -197,7 +197,17 @@ Cada etapa termina com **testes verdes, documentação atualizada e CHANGELOG**,
 **`posicao.js`:** enquanto o texto reflui, nenhuma posição é gravada; quando a altura assenta, volta ao parágrafo certo. Prova (R1–R5), com o app de hoje e o novo lado a lado: rolar até o parágrafo 60, estreitar a largura (900 para 420 px), trocar de modo e voltar, alargar: a posição continua 60 e nenhuma posição errada é gravada; depois a rolagem volta a gravar normalmente.
 **`tela-leitor.js`:** a tela de verdade. Abre o livro do banco do app de hoje, pinta, narra com marcação, traduz por frase, explora com as setas, grava a posição e as palavras ouvidas, liga o registro de estudo. Verificada de ponta a ponta no app novo (T1–T10).
 **Total do teste do Leitor:** 55 verificações (duas rodadas seguidas verdes).
-**Falta:** Comentar (folha que sobe: Nota, Comentar, Contexto), Escrever e Minhas notas (decisões em `07`, seção 11); a Estante (R3) para abrir livros pela interface.
+**Falta:** ~~Comentar~~ (feito, seção 13), Escrever e Minhas notas (decisões em `07`, seção 11); a Estante (R3) para abrir livros pela interface.
+
+---
+
+## 13. R2.5 · Leitor, parte 4 (2026-12-01): a folha "Comentar o trecho"
+
+**Módulos:** `regras.js` (retorno por regras, função pura), `notas.js` (notas do aluno no `kv` do banco novo, só no aparelho; falha de gravação rejeita e não deixa nota "só na tela"), `folha.js` (as três abas Nota, Comentar e Contexto). Ligados em `tela-leitor.js`; o ponto ● na margem marca as frases com algo guardado.
+**Layout (uma só estrutura, o CSS escolhe):** celular em pé = folha fixa de baixo (até 62% da altura, acima do menu, respeita a área segura); a partir de 900 px = coluna de 340 px ao lado do texto; a partir de 1600 px = letra e alvos maiores. Sem cor como único sinal; alvos de 44 px; Esc, setas, Tab e toque funcionam.
+**Prova:** `test_novo_leitor.ps1` = **83 verificações** (RG1–RG5, NT1–NT6, F1–F17); F14 confere o layout em 1200 px e F17 numa janela de 420 px (largura útil, sem rolagem lateral, botões de 44 px). Conferido por mutação.
+**Contrato:** `folha.criar({ host, notas, regras, contexto, pergunta, aoMudar })`; `contexto({p,s,frase})` devolve `{ texto, fonte }` ou nulo (hoje sempre nulo: falta o catálogo `notas.json`, `07` seção 4.6); `pergunta(...)` devolve o enunciado do catálogo (hoje vazio: comentário livre).
+**Falta:** gravar a própria voz (opcional e local), Escrever, Minhas notas, o catálogo de contexto e perguntas, e a prova em aparelho real (Kindle, TV, Safari).
 
 > **Registro da outra sessão (mesma data), mantido para histórico.** Outra sessão implementou a R2.2 em paralelo e mesclou em `main` antes desta. Na mescla ficou a implementação desta sessão (`voz-navegador.js` e `narrador.js`, com 38+ verificações, voz neural, paridade com o app de hoje e o Leitor por cima); os contratos de Fonte e de Voz coincidem. As verificações NR8–NR25 daquela sessão deixaram de existir como arquivo; os comportamentos que elas cobriam estão nas verificações NV e NA deste teste.
 

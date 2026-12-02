@@ -1,6 +1,25 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-01 · R2.5h: folha "Comentar o trecho" (Nota, Comentar, Contexto), para todas as telas
+
+- **Autorização do autor:** "CONTINUE, E TRABALHE O FORMATO PARA VÁRIAS TELAS". Branch `feature/r2-5-comentar` (nada commitado, nada publicado). A especificação é a proposta visual aprovada em 23/11 (opção A).
+- **Três módulos novos** em `site/novo/assets/js/leitor/`:
+  - `regras.js`: retorno da escrita por regras, na hora, sem IA e sem internet (passado, conector, palavra do trecho, meta). Texto em português não é "reprovado": o módulo avisa e não aplica as regras de inglês. Dois defeitos de projeto pegos ao escrever os testes: "a" e "as" existem nas duas línguas (saíram da lista de palavras de inglês) e frases com menos de 5 palavras não têm evidência para decidir o idioma.
+  - `notas.js`: notas e comentários do aluno, **só no aparelho** (store `kv` do banco novo, chave `notas:<livro>`; não muda o desenho de nenhum banco e não toca no `dd-ingles`). Falha de gravação **não é engolida**: rejeita e a lista em memória volta ao que era.
+  - `folha.js`: a folha. Três abas; abre na frase que estava sendo falada ou tocada; **pausa a narração**; Esc fecha e o foco volta ao botão; setas, Home e End trocam de aba; digitar na caixa não dispara as setas do leitor; apagar pede segundo toque (sem janela do navegador); se não conseguir guardar, avisa em texto e o que foi escrito continua na caixa.
+- **Tela do Leitor:** Nota e Comentar ligados (Falar e Escrever seguem desligados). A frase com algo guardado ganha o ponto ● na margem (caractere, funciona sem cor). Correção de passagem: o toque numa frase no modo lado a lado lia `parentNode.dataset.i` (vazio dentro da coluna); agora usa `closest('.lb-para')`.
+- **Várias telas (CSS em `novo.css`):** celular em pé = folha que sobe de baixo (posição fixa, acima do menu, no máximo 62% da altura, respeita a área segura do iPhone); a partir de 900 px = coluna de 340 px ao lado do texto, sem cobri-lo; a partir de 1600 px (TV) letra e alvos maiores. Nada depende de cor: aba ativa em negrito com traço, ✓ e ○ são texto. Alvos de 44 px, `prefers-reduced-motion` respeitado, sem recurso novo que precise de API opcional.
+- **Testes:** `test_novo_leitor.ps1` 55 → **83 verificações, todas passando** (RG1–RG5 regras; NT1–NT6 notas; F1–F17 a folha, incluindo F14 em janela de 1200 px e F17 numa janela de 420 px). `test_novo_nucleo.ps1` conta agora **28 módulos**. Nucleo, dados e narrador seguem "tudo certo". **Conferido por mutação:** tirar a pausa da narração, deixar a nota na memória quando a gravação falha, e desligar o Esc fazem testes falharem. A mutação também mostrou dois furos nos próprios testes (NT4 passava por coincidência; F1 media depois de a narração acabar sozinha), já corrigidos.
+- **Não verificado:** só Chrome sem tela, em 1200 e 420 px. **Falta testar em aparelho real** (celular, tablet, Kindle, TV, Safari do iPhone).
+- **Pendente:** a aba Contexto mostra "ainda não há nota" porque o catálogo de notas (`notas.json`, `docs/07` seção 4.6) ainda não existe; gravar a própria voz (opcional e local); tela Escrever; Minhas notas (e o botão de baixar as notas, já feito em `exportarTexto`); as notas **não entram no backup nem na nuvem** (decisão da proposta: o texto fica no aparelho), então só o arquivo exportado as leva.
+
+## 2026-12-01 · Decisões Q5–Q8 e sincronização do `main`
+
+- **Decisões do autor** (registradas em `docs/07`, seções 10 e 11): **Q5** nada pago por enquanto (só voz sintética, navegador e Piper); **Q6** manter o nome e o endereço provisórios; **Q7** não bloqueia, adiada; **Q8** "revisar" (lida como: toda adaptação e nota passa pela revisão do autor, sem amostragem).
+- **Git:** `main` local estava 9 commits atrás do `origin/main` (trabalho de R2.2 a R2.5 feito nas pastas `ingles-r2` e `ingles-do-zero-r1`); atualizado só por avanço (`--ff-only`), sem conflito. Nada publicado, nada commitado nesta sessão.
+- **Próximos passos propostos:** folha de Comentar, tela Escrever, Minhas notas (R2.5), depois Estante e painel da voz neural (R3).
+
 ## 2026-11-23 · R2.5 (parte 3): posição estável e a TELA do Leitor (`#/ler/<livro>`)
 
 - **Autorização do autor:** "SIGA". Fecha a parte técnica da R2.5; faltam só as telas de Comentar, Escrever e Minhas notas (decididas na proposta visual).
