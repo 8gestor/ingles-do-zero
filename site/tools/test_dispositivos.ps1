@@ -137,7 +137,12 @@ __COMUM__
       var D = window.DDLab;
       var pronto = await until(function () { return window.DDLab && window.DDLab.addText; }, 60000);
       ok('H1 o app de hoje liga sem erro de script', pronto && window.__ERROS.length === 0, window.__ERROS.join(' ; '));
-      var voz = instalarVoz(window, 3000);
+      // a ESTANTE dos 9 livros na Biblioteca: cabe na largura do aparelho, com os dois botões de cada livro (Ler agora e começar a semana) à vista
+      await until(function () { return document.querySelectorAll('#lb-rot .lb-rot-item').length === 9; }, 20000);
+      var linhasE = Array.prototype.slice.call(document.querySelectorAll('#lb-rot .lb-rot-item')), estoura = linhasE.filter(function (r) { var b = r.getBoundingClientRect(); return b.right > document.documentElement.clientWidth + 1 || r.scrollWidth > r.clientWidth + 1; });
+      var botoesE = visiveis(document, '#lb-rot button'), forasE = botoesE.filter(function (b) { var r = b.getBoundingClientRect(); return r.right > document.documentElement.clientWidth + 1 || r.left < -1; });
+      ok('H12 ESTANTE: 9 livros, cada um com "Ler agora" e "Começar a semana" visíveis; nenhuma linha nem botão passa da borda da tela e não há rolagem lateral', linhasE.length === 9 && botoesE.length === 18 && estoura.length === 0 && forasE.length === 0 && semRolagemLateral(document), 'linhas=' + linhasE.length + ' botoes=' + botoesE.length + ' estouram=' + estoura.map(function (r) { return r.dataset.slug; }).join(',') + ' fora=' + forasE.length + ' · passam da borda: ' + largos(document));
+      info('H12b estante: menor altura de botão', Math.min.apply(null, botoesE.map(function (b) { return Math.round(b.getBoundingClientRect().height); })) + ' px');      var voz = instalarVoz(window, 3000);
       await D.addText('Livro do aparelho', 'The merchant spoke about diligence today. Nobody asked him why.\n\nHe kept his ledgers in order. It was a quiet life.');
       var abriu = await until(function () { return D.doc && D.doc.title === 'Livro do aparelho' && document.querySelectorAll('#lb-text .lb-s').length >= 4; }, 30000);
       ok('H2 abrir um texto: a leitura aparece com as frases', abriu && window.__ERROS.length === 0, window.__ERROS.join(' ; '));

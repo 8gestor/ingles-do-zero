@@ -1,6 +1,12 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-02 · Estante com livre acesso: "Ler agora" em todos os livros, a qualquer hora
+
+- **Pedido do autor:** "mostre a estante com livre acesso aos livros pra eu ler qual eu quiser no momento em que eu quiser."
+- **Antes:** com um plano de 7 dias em andamento a estante não oferecia botão nos outros 8 livros, e sem plano o botão principal era "Começar a semana". **Agora:** cada um dos 9 livros tem o botão **Ler agora** (principal), sempre disponível, com ou sem plano: abre o livro na hora (na primeira vez o livro entra na biblioteca, já com a tradução pronta do catálogo no lugar da automática) e **não mexe no plano em andamento**. **Começar esta semana** (e **Reler**, nos concluídos) ficam como botão à parte e opcional, só quando não há outro plano. O texto da estante e o manual (português e inglês) dizem isso.
+- **Testes:** `test_ingles_modulos.ps1` 277 → **279** (LA1: com o plano do Epicteto em andamento, "Ler agora" abre Noites Brancas e o plano continua; LA2: sem plano, "Ler agora" abre Platão sem criar plano e com a tradução do catálogo); L9, L11 e L13 passaram a contar os dois botões por livro. Bateria de aparelhos **H12**: nos 7 perfis a estante cabe na largura, com os 18 botões à vista e sem rolagem lateral (menor botão: 44 px). Conferido por mutação (esconder "Ler agora" durante o plano derruba o L11 e o LA1).
+
 ## 2026-12-02 · As nove traduções do catálogo estão prontas (e uma correção do meu diagnóstico)
 
 - **Feito:** os 9 livros do roteiro têm `assets/livros/<chave>.pt.json`, gerados pelo Chrome do autor (Tradutor en→pt) e exportados pelo botão do próprio site: Noites Brancas (378 parágrafos, 1.373 frases), Emerson (55/528), Epicteto (124/377), Platão (76/428), Sêneca Brevidade (46/348), Sêneca Paz de Espírito (44/417), Stevenson (351/1.391), Thoreau (53/378) e Tolstói (237/1.120). Nenhuma frase vazia; todos com a origem "Tradução automática do Chrome (computador), ainda não revisada pelo autor". A bandeira "tradução pronta" dos 9 está ligada na estante.
