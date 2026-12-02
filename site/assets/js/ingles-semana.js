@@ -57,15 +57,15 @@
 
     // roteiro de 9 semanas: textos de domínio público em assets/livros/ (Standard Ebooks), um por semana
     const ROTEIRO = [
-        { n: 1, slug: 'dostoievski-noites-brancas', doc: 'Dostoevsky — White Nights', w: 20231, pt: ['Dostoiévski', 'Noites Brancas'], en: ['Dostoevsky', 'White Nights'] },
+        { n: 1, slug: 'dostoievski-noites-brancas', tr: true, doc: 'Dostoevsky — White Nights', w: 20231, pt: ['Dostoiévski', 'Noites Brancas'], en: ['Dostoevsky', 'White Nights'] },
         { n: 2, slug: 'seneca-brevidade-da-vida', tr: true, doc: 'Seneca — On the Shortness of Life', w: 10623, pt: ['Sêneca', 'Sobre a Brevidade da Vida'], en: ['Seneca', 'On the Shortness of Life'] },
         { n: 3, slug: 'epicteto-enchiridion', tr: true, doc: 'Epictetus — The Enchiridion', w: 8181, pt: ['Epicteto', 'Enchiridion (Manual)'], en: ['Epictetus', 'The Enchiridion'] },
-        { n: 4, slug: 'seneca-paz-de-espirito', doc: 'Seneca — On Peace of Mind', w: 13257, pt: ['Sêneca', 'Sobre a Paz de Espírito'], en: ['Seneca', 'On Peace of Mind'] },
-        { n: 5, slug: 'platao-apologia', doc: 'Plato — Apology', w: 11329, pt: ['Platão', 'Apologia de Sócrates'], en: ['Plato', 'Apology'] },
-        { n: 6, slug: 'thoreau-desobediencia-civil', doc: 'Thoreau — On the Duty of Civil Disobedience', w: 9370, pt: ['Thoreau', 'Desobediência Civil'], en: ['Thoreau', 'Civil Disobedience'] },
-        { n: 7, slug: 'emerson-self-reliance', doc: 'Emerson — Self-Reliance', w: 10115, pt: ['Emerson', 'Confiança em Si Mesmo (Self-Reliance)'], en: ['Emerson', 'Self-Reliance'] },
-        { n: 8, slug: 'tolstoi-confissao', doc: 'Tolstoy — A Confession', w: 25781, pt: ['Tolstói', 'Uma Confissão'], en: ['Tolstoy', 'A Confession'] },
-        { n: 9, slug: 'stevenson-jekyll-hyde', doc: 'Stevenson — The Strange Case of Dr Jekyll and Mr Hyde', w: 25609, pt: ['Stevenson', 'O Médico e o Monstro'], en: ['Stevenson', 'Dr Jekyll and Mr Hyde'] }
+        { n: 4, slug: 'seneca-paz-de-espirito', tr: true, doc: 'Seneca — On Peace of Mind', w: 13257, pt: ['Sêneca', 'Sobre a Paz de Espírito'], en: ['Seneca', 'On Peace of Mind'] },
+        { n: 5, slug: 'platao-apologia', tr: true, doc: 'Plato — Apology', w: 11329, pt: ['Platão', 'Apologia de Sócrates'], en: ['Plato', 'Apology'] },
+        { n: 6, slug: 'thoreau-desobediencia-civil', tr: true, doc: 'Thoreau — On the Duty of Civil Disobedience', w: 9370, pt: ['Thoreau', 'Desobediência Civil'], en: ['Thoreau', 'Civil Disobedience'] },
+        { n: 7, slug: 'emerson-self-reliance', tr: true, doc: 'Emerson — Self-Reliance', w: 10115, pt: ['Emerson', 'Confiança em Si Mesmo (Self-Reliance)'], en: ['Emerson', 'Self-Reliance'] },
+        { n: 8, slug: 'tolstoi-confissao', tr: true, doc: 'Tolstoy — A Confession', w: 25781, pt: ['Tolstói', 'Uma Confissão'], en: ['Tolstoy', 'A Confession'] },
+        { n: 9, slug: 'stevenson-jekyll-hyde', tr: true, doc: 'Stevenson — The Strange Case of Dr Jekyll and Mr Hyde', w: 25609, pt: ['Stevenson', 'O Médico e o Monstro'], en: ['Stevenson', 'Dr Jekyll and Mr Hyde'] }
     ];
     // estante: tamanho, tempo de leitura (150 palavras por minuto, a média que o app usa), o mais curto, e se já tem tradução pronta (	r, confirmado pelo teste CT8)
     const tempo = (m) => (m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''));
