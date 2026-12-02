@@ -120,7 +120,7 @@ App.define('tela-leitor', ['eventos', 'armazem', 'config', 'rotas', 'registro', 
         const fonte = d.fonte.doDocumento({ doc, tradutor, idiomaAudio: audio, aoOcupado: () => atualizaEstado(true), primeiraVisivel: () => pagina.primeiraVisivel() });
         narrador.abrir(fonte);
         /* leitura limpa (aparelhos sem mouse): na narração só o texto; o toque traz os controles de volta */
-        const limpo = d.limpo.criar({ pref: () => armazem.ls.getRaw('dd-ingles-limpo', 'auto'), tocando: () => narrador.estado().tocando, ocupado: () => folha.aberta(), dica: 'Toque na tela para voltar os controles.' });
+        const limpo = d.limpo.criar({ pref: () => armazem.ls.getRaw('dd-ingles-limpo', 'auto'), tocando: () => narrador.estado().tocando, ocupado: () => folha.aberta(), dica: 'Toque na tela ou mexa o mouse para voltar os controles.' });
         const explorar = d.explorar.criar({ host: texto, envoltorio: wrap, doc: () => doc, lerIdioma, pagina, marcacao: marc, narrador, tradutor, alinhar, eventos: ev });
 
         /* ---- comportamento ---- */

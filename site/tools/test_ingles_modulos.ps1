@@ -1335,49 +1335,74 @@ $test = @'
       await until(function () { return D().doc && D().doc.title === 'Limpo teste'; }, 20000);
       await wait(700);
       D().setMode('single'); post({ type: 'readlang', value: 'en' }); post({ type: 'audiolang', value: 'en' }); await wait(300);
-      // ===================== LP. leitura limpa: aparelhos sem mouse, durante a narração, só o texto; o toque traz os controles de volta =====================
+      // ===================== LP. leitura limpa em TODOS os aparelhos: na narração só o texto; o mouse, o toque ou uma tecla trazem os painéis de volta =====================
       var lw = W(), lbody = idoc().body, lmsgs = [], lOn = function (e) { if (e.data && e.data.type === 'dd-lab-immersive') lmsgs.push(e.data.on); };
       window.addEventListener('message', lOn);
       var lOld = lw.speechSynthesis.speak, lTm = []; lw.speechSynthesis.speak = function (u) { lw.__cur = u; u.onstart && u.onstart(); lTm.push(setTimeout(function () { if (lw.__cur === u) { lw.__cur = null; u.onend && u.onend(); } }, 600000)); };
       var lcls = function () { return lbody.classList.contains('lb-limpo'); }, lstudy = function () { return lw.getComputedStyle(idoc().getElementById('lb-study')).display; };
-      lw.localStorage.setItem('dd-ingles-limpo', 'on');
+      var lMove = function (x, y) { idoc().dispatchEvent(new lw.PointerEvent('pointermove', { clientX: x, clientY: y, pointerType: 'mouse', bubbles: true })); };
+      lw.localStorage.removeItem('dd-ingles-limpo');
       D().setMode('single'); await wait(300);
       D().startTts(0, 0); await until(function () { return D().tts.playing; }, 5000);
       var lAntes = lcls(); await wait(D().limpo.ESPERA - 500);
       var lAindaNao = lcls(); await wait(900);
-      ok('LP1 em aparelho sem mouse, com a narração tocando, depois de uns 3,5 s sem tocar na tela os painéis saem: fica só o texto (barra de estudo escondida, o site pai recebe a ordem de esconder cabeçalho, rodapé e menu) e a narração segue', lAntes === false && lAindaNao === false && lcls() === true && lstudy() === 'none' && lmsgs[lmsgs.length - 1] === true && D().tts.playing === true && idoc().getElementById('lb-text').getClientRects().length > 0, 'antes=' + lAntes + ' aindaNao=' + lAindaNao + ' agora=' + lcls() + ' study=' + lstudy());
+      ok('LP1 com a narração tocando, depois de uns 3,5 s sem mexer em nada os painéis saem em QUALQUER aparelho (este é um computador com mouse): fica só o texto (barra de estudo escondida, o site pai recebe a ordem de esconder cabeçalho, rodapé e menu) e a narração segue', lAntes === false && lAindaNao === false && lcls() === true && lstudy() === 'none' && lmsgs[lmsgs.length - 1] === true && D().tts.playing === true && idoc().getElementById('lb-text').getClientRects().length > 0, 'antes=' + lAntes + ' aindaNao=' + lAindaNao + ' agora=' + lcls() + ' study=' + lstudy());
       var lTok = D().tts.token, lMark = D().tts.mark.s, lSp = idoc().querySelectorAll('#lb-text .lb-s'); lSp[lSp.length - 1].click(); await wait(100);
       ok('LP2 o PRIMEIRO TOQUE só traz os controles de volta: a barra volta, o site pai recebe a ordem de mostrar, e a narração NÃO pula para a frase tocada (mesma sessão de fala, mesma frase)', lcls() === false && lstudy() !== 'none' && lmsgs[lmsgs.length - 1] === false && D().tts.token === lTok && D().tts.mark.s === lMark && D().tts.playing === true, 'limpo=' + lcls() + ' token ' + lTok + '→' + D().tts.token + ' frase ' + lMark + '→' + D().tts.mark.s);
       await wait(D().limpo.VOLTA - 500); var lAindaVista = lcls(); await wait(900);
-      ok('LP3 sem tocar de novo os controles somem outra vez (4,5 s), e com a narração parada eles ficam sempre à vista', lAindaVista === false && lcls() === true);
+      ok('LP3 sem tocar de novo os controles somem outra vez (3,5 s)', lAindaVista === false && lcls() === true);
+      lMove(300, 300);
+      ok('LP3b MEXER O MOUSE traz os painéis de volta (a posição mudou de verdade)', lcls() === false && lstudy() !== 'none');
+      await wait(D().limpo.VOLTA + 500); var lSumiu = lcls(); lMove(301, 301); lMove(302, 300); await wait(50);
+      ok('LP3c depois de sumirem, o movimento mínimo (menos de 4 px, como o "mover" que o navegador dispara quando o layout muda sob o ponteiro parado) não os revela; só o movimento de verdade', lSumiu === true && lcls() === true);
+      lMove(400, 380); await wait(50);
+      var lCliqueMouse = lcls() === false, lTok2 = D().tts.token; lSp = idoc().querySelectorAll('#lb-text .lb-s'); lSp[lSp.length - 1].click(); await wait(300);
+      ok('LP3d com o MOUSE o movimento já trouxe os painéis, então o clique seguinte NÃO é engolido: ele toca a frase clicada (a narração recomeça dali)', lCliqueMouse && D().tts.token !== lTok2 && D().tts.playing === true, 'token ' + lTok2 + '→' + D().tts.token);
       D().stopTts(); await wait(200);
       ok('LP4 pausar a narração traz os controles de volta e eles ficam: nada de tela vazia sem narração', lcls() === false && lstudy() !== 'none' && lmsgs[lmsgs.length - 1] === false);
       await wait(D().limpo.ESPERA + 1000);
       ok('LP5 com a narração parada os controles não somem sozinhos, por mais que o tempo passe', lcls() === false);
-      var lMq = lw.matchMedia, lTouch = function (on) { lw.matchMedia = on ? function (q) { return { matches: false, media: q, addListener: function () {}, removeListener: function () {} }; } : lMq; };
-      lTouch(true);                                   // simula um aparelho de toque (sem mouse): nenhuma consulta de "mouse" casa
       lw.localStorage.setItem('dd-ingles-limpo', 'off'); D().startTts(0, 0); await until(function () { return D().tts.playing; }, 5000); await wait(D().limpo.ESPERA + 1000);
-      ok('LP6 preferência "off": mesmo em aparelho de toque os controles nunca somem', D().limpo.semMouse() === false && lcls() === false && D().tts.playing === true);
+      ok('LP6 preferência "off" (botão Desligada): os controles nunca somem', D().limpo.ativo() === false && lcls() === false && D().tts.playing === true);
       D().stopTts(); await wait(200);
       lw.localStorage.removeItem('dd-ingles-limpo');
-      D().startTts(0, 0); await until(function () { return D().tts.playing; }, 5000); await wait(D().limpo.ESPERA + 1000);
-      ok('LP7 no padrão ("auto"), em aparelho de toque (sem hover e sem ponteiro fino), os painéis saem sozinhos, sem preferência nenhuma', D().limpo.semMouse() === true && lcls() === true && lstudy() === 'none', 'limpo=' + lcls());
-      D().stopTts(); await wait(200);
-      lTouch(false);                                  // aparelho com mouse de verdade (o navegador do teste)
-      var lFino = lw.matchMedia && lw.matchMedia('(hover: hover) and (pointer: fine)').matches;
-      D().startTts(0, 0); await until(function () { return D().tts.playing; }, 5000); await wait(D().limpo.ESPERA + 1000);
-      ok('LP7b no padrão com mouse (hover + ponteiro fino) nada muda: o computador continua como era, com os controles sempre à vista', D().limpo.semMouse() === !lFino && lcls() === !lFino, 'mouse=' + lFino + ' limpo=' + lcls());
-      D().stopTts(); await wait(200);
+      // independente da configuração de Ler e Ouvir: as quatro combinações recolhem os painéis
+      var lComb = [['pt', 'pt'], ['en', 'en'], ['pt', 'en'], ['en', 'pt']], lRes = [];
+      for (var lci = 0; lci < lComb.length; lci++) {
+        post({ type: 'readlang', value: lComb[lci][0] }); post({ type: 'audiolang', value: lComb[lci][1] }); await wait(400);
+        D().startTts(0, 0); await until(function () { return D().tts.playing; }, 5000); await wait(D().limpo.ESPERA + 800);
+        lRes.push(lComb[lci].join('/') + '=' + lcls()); D().stopTts(); await wait(200);
+      }
+      ok('LP7 INDEPENDENTE de Ler e Ouvir: com leitura/escuta PT/PT, EN/EN, PT/EN e EN/PT os painéis recolhem do mesmo jeito durante a narração e voltam quando ela para', lRes.every(function (x) { return /=true$/.test(x); }) && lcls() === false, lRes.join(' '));
+      post({ type: 'readlang', value: 'en' }); post({ type: 'audiolang', value: 'en' }); await wait(300);
+      // LEGENDA: os botões da faixa também recolhem (só o texto fica) e voltam com o mouse
+      var lgb = idoc().getElementById('lb-legend-btn'); lgb.click(); await wait(600);
+      D().startTts(0, 0); await until(function () { return D().tts.playing; }, 5000); await wait(D().limpo.ESPERA + 800);
+      var lgBar = function () { return lw.getComputedStyle(idoc().querySelector('.lg-bar')).visibility; }, lgSumiu = lgBar() === 'hidden' && lcls();
+      lMove(120, 120); await wait(50); var lgVoltou = lgBar() === 'visible';
+      D().stopTts(); await wait(200); lgb.click(); await wait(300);
+      ok('LP7b LEGENDA: durante a narração os botões da faixa (anterior, ler, próxima, velocidade, tamanho) ficam invisíveis e voltam ao mexer o mouse; o texto da legenda continua', lgSumiu && lgVoltou, 'sumiu=' + lgSumiu + ' voltou=' + lgVoltou);
+      // TELEPROMPTER: a barra de cima, o painel de baixo e a barra de progresso recolhem (transparentes, sem mexer no layout) e voltam com o mouse
+      D().setMode('tele'); await wait(800);
+      D().startTts(0, 0); await until(function () { return D().tts.playing; }, 5000); await wait(D().limpo.ESPERA + 800);
+      var tp = function (cls) { var e = idoc().querySelector(cls); return e ? lw.getComputedStyle(e) : null; };
+      var tHidden = ['.tl-bar', '.tl-foot', '.tl-prog'].every(function (c) { var s = tp(c); return s && s.visibility === 'hidden' && s.opacity === '0'; });
+      var tLinha0 = idoc().getElementById('lb-tele-line').getBoundingClientRect().top;
+      var tTexto = idoc().getElementById('lb-tele-line').getClientRects().length > 0 && idoc().querySelectorAll('#lb-tele-line .tl-w').length > 0;
+      lMove(500, 200); await wait(400);
+      var tVoltou = ['.tl-bar', '.tl-foot', '.tl-prog'].every(function (c) { var s = tp(c); return s && s.visibility === 'visible' && s.opacity === '1'; });
+      await wait(D().limpo.VOLTA + 800); var tDeNovo = ['.tl-bar', '.tl-foot', '.tl-prog'].every(function (c) { var s = tp(c); return s && s.visibility === 'hidden'; });
+      var tLinha1 = idoc().getElementById('lb-tele-line').getBoundingClientRect().top;
+      ok('LP8 TELEPROMPTER: durante a narração a barra de cima, o painel de baixo e a barra de progresso recolhem (transparentes) e só a legenda corrida fica; voltam ao mexer o mouse e somem de novo; a linha NÃO muda de lugar quando os painéis somem ou voltam', tHidden && tTexto && tVoltou && tDeNovo && Math.abs(tLinha1 - tLinha0) < 1, 'sumiram=' + tHidden + ' voltaram=' + tVoltou + ' denovo=' + tDeNovo + ' linha ' + Math.round(tLinha0) + '→' + Math.round(tLinha1));
+      D().stopTts(); await wait(400);
+      var tParado = ['.tl-bar', '.tl-foot', '.tl-prog'].every(function (c) { var s = tp(c); return s && s.visibility === 'visible' && s.opacity === '1'; });
+      ok('LP8b TELEPROMPTER pausado: os painéis ficam à vista, para dar para apertar o ler', tParado);
+      D().setMode('single'); await wait(300);
       var lpBt = function (v) { return Array.from(idoc().querySelectorAll('#lb-limpo-cfg button')).filter(function (b) { return b.dataset.v === v; })[0]; };
       lpBt('off').click(); var lpS1 = lw.localStorage.getItem('dd-ingles-limpo'), lpP1 = lpBt('off').getAttribute('aria-pressed') === 'true' && lpBt('auto').getAttribute('aria-pressed') === 'false';
-      lpBt('on').click(); var lpS2 = lw.localStorage.getItem('dd-ingles-limpo'), lpM2 = D().limpo.semMouse();
       lpBt('auto').click(); var lpS3 = lw.localStorage.getItem('dd-ingles-limpo');
-      ok('LP9 BOTÃO em Configurações: três opções (Automática, Sempre, Nunca); "Nunca" grava off, "Sempre" grava on e força o modo, "Automática" volta ao padrão; a opção escolhida fica marcada', idoc().querySelectorAll('#lb-limpo-cfg button').length === 3 && lpS1 === 'off' && lpP1 && lpS2 === 'on' && lpM2 === true && lpS3 === null && lpBt('auto').getAttribute('aria-pressed') === 'true' && D().limpo.preferencia() === 'auto' && /Autom/.test(lpBt('auto').textContent), 'off=' + lpS1 + ' on=' + lpS2 + ' auto=' + lpS3);
-      lw.localStorage.setItem('dd-ingles-limpo', 'on'); D().setMode('tele'); await wait(500);
-      D().startTts(0, 0); await until(function () { return D().tts.playing; }, 5000); await wait(D().limpo.ESPERA + 1000);
-      ok('LP8 no teleprompter (que já é tela limpa e tem o seu próprio modo imersivo) a leitura limpa não se mistura: a classe não é aplicada', lcls() === false, 'limpo=' + lcls());
-      D().stopTts(); D().setMode('single'); await wait(300);
-      lw.localStorage.removeItem('dd-ingles-limpo'); lTm.forEach(clearTimeout); lTouch(false); lw.__cur = null; lw.speechSynthesis.speak = lOld; window.removeEventListener('message', lOn);
+      ok('LP9 BOTÃO em Configurações: duas opções (Ligada, Desligada); "Desligada" grava off, "Ligada" volta ao padrão; a opção escolhida fica marcada', idoc().querySelectorAll('#lb-limpo-cfg button').length === 2 && lpS1 === 'off' && lpP1 && lpS3 === null && lpBt('auto').getAttribute('aria-pressed') === 'true' && D().limpo.preferencia() === 'auto', 'off=' + lpS1 + ' auto=' + lpS3);
+      lw.localStorage.removeItem('dd-ingles-limpo'); lTm.forEach(clearTimeout); lw.__cur = null; lw.speechSynthesis.speak = lOld; window.removeEventListener('message', lOn);
       D().$('lb-back').click(); await wait(400);
       // ==== PROXIMAS ====
       document.querySelectorAll('.chapter-link')[1].click(); await wait(600);

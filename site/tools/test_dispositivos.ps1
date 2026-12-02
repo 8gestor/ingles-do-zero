@@ -107,7 +107,7 @@ __COMUM__
         document.getElementById('lei-play').click(); var falou = await until(function () { return voz.log.length >= 1; }, 5000);
         ok('N8 ▶ Ouvir: a narração começa e o botão vira Pausar', falou && /Pausar/.test(document.getElementById('lei-play').textContent), voz.log[0]);
         await wait(4200); var limpa = document.body.classList.contains('lei-limpo');
-        ok('N9 a leitura limpa só entra em aparelho sem mouse: ' + (P.toque ? 'aqui os painéis saíram' : 'aqui (com mouse) nada mudou'), limpa === P.toque, 'limpo=' + limpa);
+        ok('N9 a leitura limpa recolhe os painéis em TODOS os aparelhos (celular, tablet, computador, TV, e-reader), durante a narração', limpa === true, 'limpo=' + limpa);
         if (limpa) { var okTop = getComputedStyle(document.querySelector('.novo-menu')).display === 'none'; document.querySelectorAll('#lb-text .lb-s')[3].click(); await wait(150); ok('N10 o toque traz os controles de volta e não pula a narração', !document.body.classList.contains('lei-limpo') && okTop && voz.log.length === 1, 'falas=' + voz.log.length); }
         document.getElementById('lei-play').click(); await wait(200);
       } else {
@@ -157,7 +157,7 @@ __COMUM__
         D.startTts(0, 0); var falou = await until(function () { return voz.log.length >= 1 && D.tts.playing; }, 5000);
         ok('H6 ▶ Ouvir: a narração começa', falou, voz.log[0]);
         await wait(4200); var limpa = document.body.classList.contains('lb-limpo');
-        ok('H7 a leitura limpa só entra em aparelho sem mouse: ' + (P.toque ? 'aqui os painéis saíram' : 'aqui (com mouse) nada mudou'), limpa === P.toque, 'limpo=' + limpa);
+        ok('H7 a leitura limpa recolhe os painéis em TODOS os aparelhos (celular, tablet, computador, TV, e-reader), durante a narração', limpa === true, 'limpo=' + limpa);
         if (limpa) { var tok = D.tts.token; document.querySelectorAll('#lb-text .lb-s')[3].click(); await wait(150); ok('H8 o toque traz os controles de volta e não pula a narração', !document.body.classList.contains('lb-limpo') && D.tts.token === tok && voz.log.length === 1, 'falas=' + voz.log.length); }
         D.stopTts(); await wait(200);
       } else {

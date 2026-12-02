@@ -571,48 +571,58 @@ $test = @'
       ok('I1 DURANTE A NARRAÇÃO em inglês com o texto em português, "laborious diligence" marca "diligência laboriosa" JUNTAS (as duas palavras com a marca ao mesmo tempo) e o destaque NUNCA volta atrás: sequência O → comerciante → de → [diligência + laboriosa]', /^O > comerciante > de > diligência\+laboriosa\.?$/.test(estados.join(' > ')) && ordem && snaps.filter(function (s) { return s.grp && s.grpFim; }).length >= 2, textos.join(' | ') + ' ini=' + snaps.map(function (s) { return s.ini; }).join(','));
       ok('I2 sem grupo, nada muda: palavras sem inversão continuam marcadas uma de cada vez (sem a classe de grupo)', snaps.slice(0, 3).every(function (s) { return s.txt.indexOf('+') < 0 && !s.grp; }));
       location.hash = '#/estante'; await until(function () { return !App.get('tela-leitor').atual(); });
-      // ===================== R2.5j · leitura limpa: aparelhos sem mouse, durante a narração, só o texto; o toque traz os controles de volta =====================
-      var lmMq = window.matchMedia, lmLS = App.get('armazem').ls;
-      var lmTouch = function (on) { window.matchMedia = on ? function (q) { return { matches: false, media: q, addListener: function () {}, removeListener: function () {} }; } : lmMq; };
+      // ===================== R2.5j · leitura limpa em TODOS os aparelhos: na narração só o texto; o mouse, o toque ou uma tecla trazem os painéis de volta =====================
+      var lmLS = App.get('armazem').ls;
       var lmCls = function () { return document.body.classList.contains('lei-limpo'); }, lmDisp = function (sel) { var e = document.querySelector(sel); return e ? getComputedStyle(e).display : 'sem-elemento'; };
       var lmNar = function () { return App.get('tela-leitor').atual().api.narrador; };
+      var lmMove = function (x, y) { document.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, pointerType: 'mouse', bubbles: true })); };
       var lmGo = async function () {           // abre o livro com uma voz lenta (3 s por palavra) e começa a narração
         lmLS.setRaw('dd-ingles-modo', 'single'); CFG.set('readLang', 'en'); CFG.set('audioLang', 'en'); CFG.set('rate', 1); Hn.m = criarMotor({ palavras: 3000 });
         location.hash = '#/estante'; await until(function () { return !App.get('tela-leitor').atual(); });
         location.hash = '#/ler/tl1'; await until(function () { return document.querySelectorAll('#lb-text .lb-s').length === 4; });
         document.getElementById('lei-play').click(); await until(function () { return Hn.m.log.length >= 1; });
       };
-      lmLS.setRaw('dd-ingles-limpo', 'auto'); lmTouch(true);
+      lmLS.setRaw('dd-ingles-limpo', 'auto');
       await lmGo();
       var lm0 = lmCls(); await wait(2300); var lm1 = lmCls(); await wait(1800);
-      ok('LM1 em aparelho sem mouse, com a narração tocando, uns 3,5 s depois os painéis saem (barra do topo, menu de baixo, controles e atividades) e ficam o texto, a marcação e a narração', lm0 === false && lm1 === false && lmCls() === true && lmDisp('.novo-topo') === 'none' && lmDisp('.novo-menu') === 'none' && lmDisp('.lei-topo') === 'none' && lmDisp('.lei-faixa') === 'none' && lmDisp('.lei-acoes') === 'none' && document.getElementById('lb-text').getClientRects().length > 0 && !!document.querySelector('#lb-text .lb-s.seg') && lmNar().estado().tocando === true, 'antes=' + lm0 + ' meio=' + lm1 + ' agora=' + lmCls() + ' topo=' + lmDisp('.novo-topo'));
+      ok('LM1 com a narração tocando, uns 3,5 s depois os painéis saem em QUALQUER aparelho (este é um computador com mouse): barra do topo, menu de baixo, controles e atividades; ficam o texto, a marcação e a narração', lm0 === false && lm1 === false && lmCls() === true && lmDisp('.novo-topo') === 'none' && lmDisp('.novo-menu') === 'none' && lmDisp('.lei-topo') === 'none' && lmDisp('.lei-faixa') === 'none' && lmDisp('.lei-acoes') === 'none' && document.getElementById('lb-text').getClientRects().length > 0 && !!document.querySelector('#lb-text .lb-s.seg') && lmNar().estado().tocando === true, 'antes=' + lm0 + ' meio=' + lm1 + ' agora=' + lmCls() + ' topo=' + lmDisp('.novo-topo'));
       var lmLog = Hn.m.log.length; document.querySelectorAll('#lb-text .lb-s')[3].click(); await wait(100);
       ok('LM2 o PRIMEIRO TOQUE só traz os controles de volta e a narração NÃO pula para a frase tocada (nenhuma fala nova, segue tocando)', lmCls() === false && lmDisp('.lei-acoes') !== 'none' && lmDisp('.novo-menu') !== 'none' && Hn.m.log.length === lmLog && lmNar().estado().tocando === true, 'fala ' + lmLog + '→' + Hn.m.log.length);
-      await wait(4000); var lmA = lmCls(); await wait(1000);
-      ok('LM3 sem tocar de novo os controles somem outra vez (4,5 s)', lmA === false && lmCls() === true);
+      await wait(2800); var lmA = lmCls(); await wait(1000);
+      ok('LM3 sem tocar de novo os controles somem outra vez (3,5 s)', lmA === false && lmCls() === true);
+      lmMove(300, 300);
+      ok('LM3b MEXER O MOUSE traz os painéis de volta (a posição mudou de verdade)', lmCls() === false && lmDisp('.lei-acoes') !== 'none');
+      await wait(3800); var lmSumiu = lmCls(); lmMove(301, 301); lmMove(302, 300); await wait(50);
+      ok('LM3c depois de sumirem, o movimento mínimo (menos de 4 px, como o "mover" que o navegador dispara quando o layout muda sob o ponteiro parado) não os revela; só o movimento de verdade', lmSumiu === true && lmCls() === true);
+      lmMove(400, 380); await wait(50);
+      var lmMouseVoltou = lmCls() === false, lmLog2 = Hn.m.log.length; document.querySelectorAll('#lb-text .lb-s')[3].click(); await wait(500);
+      ok('LM3d com o MOUSE o movimento já trouxe os painéis, então o clique seguinte NÃO é engolido: ele toca a frase clicada (uma fala nova começa dali)', lmMouseVoltou && Hn.m.log.length > lmLog2 && lmNar().estado().tocando === true, 'falas ' + lmLog2 + '→' + Hn.m.log.length);
       lmNar().parar(); await wait(100);
       var lmP = lmCls() === false && lmDisp('.lei-acoes') !== 'none'; await wait(5500);
       ok('LM4 pausar a narração traz os controles de volta e eles ficam: nada de tela vazia sem narração', lmP && lmCls() === false);
-      lmTouch(false);
+      lmLS.setRaw('dd-ingles-limpo', 'off');
       await lmGo(); await wait(5000);
-      var lmFino = lmMq && lmMq.call(window, '(hover: hover) and (pointer: fine)').matches;
-      ok('LM5 em aparelho com mouse (hover + ponteiro fino) nada muda: o computador continua como era, com os controles sempre à vista', lmFino === (lmCls() === false) && lmNar().estado().tocando === true, 'mouse=' + lmFino + ' limpo=' + lmCls());
-      lmTouch(true); lmLS.setRaw('dd-ingles-limpo', 'off');
-      await lmGo(); await wait(5000);
-      ok('LM6 preferência "off": mesmo em aparelho de toque os controles nunca somem', lmCls() === false && lmNar().estado().tocando === true);
+      ok('LM6 preferência "off" (botão Desligada): os controles nunca somem', lmCls() === false && lmNar().estado().tocando === true);
       lmLS.setRaw('dd-ingles-limpo', 'auto');
+      // independente de Ler e Ouvir: as quatro combinações recolhem os painéis
+      var lmComb = [['pt', 'pt'], ['en', 'en'], ['pt', 'en'], ['en', 'pt']], lmRes = [];
+      for (var lmi = 0; lmi < lmComb.length; lmi++) {
+        await lmGo(); CFG.set('readLang', lmComb[lmi][0]); CFG.set('audioLang', lmComb[lmi][1]); await wait(600);
+        if (!lmNar().estado().tocando) { document.getElementById('lei-play').click(); await wait(300); }
+        await wait(4200); lmRes.push(lmComb[lmi].join('/') + '=' + lmCls()); lmNar().parar(); await wait(200);
+      }
+      ok('LM6b INDEPENDENTE de Ler e Ouvir: com leitura/escuta PT/PT, EN/EN, PT/EN e EN/PT os painéis recolhem do mesmo jeito durante a narração', lmRes.every(function (x) { return /=true$/.test(x); }), lmRes.join(' '));
       await lmGo(); await wait(4000); var lmCom = lmCls();
       location.hash = '#/estante'; await until(function () { return !App.get('tela-leitor').atual(); }); await wait(100);
       ok('LM7 sair da tela de leitura com os painéis escondidos devolve tudo: a classe sai e o menu de baixo volta (nada fica escondido nas outras telas)', lmCom === true && lmCls() === false && lmDisp('.novo-menu') !== 'none' && lmDisp('.novo-topo') !== 'none');
+      lmLS.setRaw('dd-ingles-limpo', 'auto'); CFG.set('audioLang', 'en'); CFG.set('readLang', 'en');
       // o botão da preferência, na tela Dados
       location.hash = '#/dados'; await until(function () { return !!document.getElementById('dad-limpo'); }); CFG.set('readLang', 'pt'); await wait(150);
       var lmB = function (v) { return document.getElementById('dad-limpo-' + v); };
       lmB('off').click(); var lmS1 = lmLS.getRaw('dd-ingles-limpo', 'auto'), lmP1 = lmB('off').getAttribute('aria-pressed') === 'true' && lmB('auto').getAttribute('aria-pressed') === 'false';
-      lmB('on').click(); var lmS2 = lmLS.getRaw('dd-ingles-limpo', 'auto');
       lmB('auto').click(); var lmS3 = lmLS.getRaw('dd-ingles-limpo', 'auto');
-      ok('LM8 BOTÃO na tela Dados: três opções (Automática, Sempre, Nunca) gravam auto, on e off no aparelho (a mesma preferência do app de hoje) e a escolhida fica marcada; texto em português e em inglês', document.querySelectorAll('#dad-limpo button').length === 3 && lmS1 === 'off' && lmP1 && lmS2 === 'on' && lmS3 === 'auto' && lmB('auto').getAttribute('aria-pressed') === 'true' && /Automática/.test(lmB('auto').textContent) && (CFG.set('readLang', 'en'), await wait(100), /Automatic/.test(lmB('auto').textContent)), 'off=' + lmS1 + ' on=' + lmS2 + ' auto=' + lmS3);
+      ok('LM8 BOTÃO na tela Dados: duas opções (Ligada, Desligada) gravam auto e off no aparelho (a mesma preferência do app de hoje) e a escolhida fica marcada; texto em português e em inglês', document.querySelectorAll('#dad-limpo button').length === 2 && lmS1 === 'off' && lmP1 && lmS3 === 'auto' && lmB('auto').getAttribute('aria-pressed') === 'true' && /Ligada/.test(lmB('auto').textContent) && (CFG.set('readLang', 'en'), await wait(100), /^On$/.test(lmB('auto').textContent)), 'off=' + lmS1 + ' auto=' + lmS3);
       CFG.set('readLang', 'en');
-      lmTouch(false); lmLS.setRaw('dd-ingles-limpo', 'auto'); CFG.set('audioLang', 'en'); CFG.set('readLang', 'en');
       location.hash = '#/estante'; CFG.set('audioLang', 'en'); CFG.set('readLang', 'en');
     } catch (e) { fails++; out.push('FAIL exceção: ' + e + ' ' + (e && e.stack ? e.stack.split('\n')[1] : '')); }
     out.push('RESULTADO: ' + (fails ? fails + ' falha(s)' : 'tudo certo'));

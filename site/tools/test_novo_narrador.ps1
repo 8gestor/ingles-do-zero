@@ -130,7 +130,7 @@ $test = @'
       function Fala(texto) { this.text = texto; this.rate = 1; this.lang = ''; this.voice = null; }
       var tique = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
       async function ate(fn) { for (var i = 0; i < 200; i++) { if (fn()) return true; await tique(); } return false; }
-      function motor(extra) { var c = relogioFalso(), s = sintesFalsa(), m = VN.criar(Object.assign({ synth: s, Utterance: Fala, relogio: c }, extra || {})); return { c: c, s: s, m: m }; }
+      function motor(extra) { var c = relogioFalso(), s = sintesFalsa(), m = VN.criar(Object.assign({ synth: s, Utterance: Fala, relogio: c, seguroMs: 0 }, extra || {})); return { c: c, s: s, m: m }; }
 
       // NV1 fala simples
       var A = motor(), resA = null, pA = A.m.falar('Hello there, my friend.', 'en', {}).then(function (x) { resA = x; });
@@ -175,6 +175,14 @@ $test = @'
       var F2 = motor(), r2 = null; F2.m.falar('Another sentence for later.', 'en', {}); F2.m.reiniciar(); F2.m.cancelar(); await tique(); await tique();
       F2.m.falar('Plain sentence after.', 'en', {}).then(function (x) { r2 = x; }); F2.s.inicia(); F2.s.termina(); await tique();
       ok('NV5b cancelar() zera o pedido de reinício: a fala seguinte termina com "end", não com "restart"', r2 === 'end', String(r2));
+      // NV9 defeito do Chrome: a fala pedida logo depois de cancel() é engolida. Toda fala espera 90 ms depois de um cancelamento (a fala em curso conta)
+      var G = motor({ seguroMs: 90 }); G.m.falar('First sentence is long enough.', 'en', {}); G.s.inicia(); G.m.cancelar(); await tique();
+      G.m.falar('Second sentence right after.', 'en', {}); var g0 = G.s.falas.length; G.c.anda(50); var g50 = G.s.falas.length; G.c.anda(60); var g110 = G.s.falas.length;
+      ok('NV9 depois de um cancelamento a fala seguinte NÃO sai na hora: espera 90 ms (o motor do Chrome engole a fala colada no cancel); com 50 ms ainda não saiu e com 110 ms saiu', g0 === 1 && g50 === 1 && g110 === 2, g0 + '/' + g50 + '/' + g110);
+      var G2 = motor({ seguroMs: 90 }); G2.m.cancelar(); G2.m.falar('Plain first sentence.', 'en', {}); var g2 = G2.s.falas.length;
+      ok('NV9b com o motor parado e nada na fila, cancelar() não gera espera: a primeira fala sai na hora (nada a cancelar)', g2 === 1, String(g2));
+      var G3 = motor({ seguroMs: 90 }), r3 = null; G3.m.falar('Watchdog sentence stays silent.', 'en', {}).then(function (x) { r3 = x; }); G3.c.anda(2400); var antes3 = r3; G3.c.anda(200); await tique();
+      ok('NV9c a vigia de partida reage em 2,5 s (antes 7 s): a fala que nunca começa é refeita, não fica um minuto muda', antes3 === null && r3 === 'restart', String(antes3) + ' → ' + String(r3));
       var G = motor(), resG = null; G.m.falar('Short one that dies silently.', 'en', {}).then(function (x) { resG = x; }); G.s.inicia(); G.c.anda(20000); await tique(); await tique();
       ok('NV5c VIGIA DA VOZ MUDA: a voz começou e emudeceu (sem evento): passado o limite o motor cancela sozinho e a frase termina como "cancel", para a leitura seguir', resG === 'cancel' && G.s.cancelamentos >= 1, String(resG));
 

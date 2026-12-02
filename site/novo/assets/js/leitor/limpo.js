@@ -1,31 +1,29 @@
 /*
- * limpo.js — LEITURA LIMPA nos aparelhos sem mouse (celular, tablet, e-reader, TV) (docs/10, seção 14; pedido do autor em 2026-12-02).
- * Na leitura, os painéis saem da tela e ficam só o texto, a marcação e a narração; o toque na tela traz os controles de volta.
+ * limpo.js — LEITURA LIMPA em TODOS os aparelhos (docs/10, seção 14; pedido do autor em 2026-12-02): "no momento da leitura os painéis superiores e
+ * inferiores se recolhem e só retornam quando eu tocar a tela ou mexer o mouse, independente da configuração de escuta e leitura".
  * Mesma regra do app de hoje (`ingles-limpo.js`):
- *  - só em aparelho sem mouse (`(hover: hover) and (pointer: fine)` falso) e só enquanto a NARRAÇÃO toca; no computador nada muda;
- *  - 3,5 s sem tocar em nada: os painéis somem; o PRIMEIRO TOQUE só traz os controles de volta (não pula a narração para a frase tocada);
- *  - com os controles na tela eles somem de novo 4,5 s depois do último toque; parada a narração, ficam sempre à vista;
- *  - qualquer tecla (controle remoto, teclado) também traz os controles de volta;
- *  - preferência `dd-ingles-limpo` (a mesma do app de hoje): 'auto' (padrão), 'on' ou 'off'.
- *  Sem recurso opcional: se `matchMedia` não existir, os controles ficam sempre à vista.
+ *  - enquanto a NARRAÇÃO toca (em qualquer combinação de Ler/Ouvir), 3,5 s sem mexer em nada: os painéis somem; o ponteiro do mouse some junto;
+ *  - VOLTAM ao mexer o mouse (só movimento de verdade, de 4 px ou mais: o navegador dispara "mover" de mentira quando o layout muda sob o
+ *    ponteiro parado), ao tocar na tela ou ao apertar uma tecla; somem de novo 3,5 s depois do último gesto; parada a narração, ficam à vista;
+ *  - o primeiro TOQUE só traz os controles de volta e não pula a narração (o clique é engolido); com o mouse o movimento já os trouxe antes do
+ *    clique, que segue normal; arrastar o dedo para rolar o texto não os traz;
+ *  - preferência `dd-ingles-limpo` (a mesma do app de hoje): 'auto' (padrão, ligada em todo aparelho) ou 'off'; o valor antigo 'on' vale como 'auto'.
  *
- *   criar({ tocando, ocupado, pref, semMouse, raiz, classe, doc, dica, aoMudar }) -> { armar, parar, ligado, destruir }
+ *   criar({ tocando, ocupado, pref, raiz, classe, doc, dica, aoMudar }) -> { armar, parar, ligado, ativo, destruir }
  *     tocando()   true enquanto a narração toca        ocupado()  true se algo impede de limpar (ex.: a folha de notas aberta)
- *     pref()      'auto' | 'on' | 'off'                semMouse() (opcional) decide se o aparelho não tem mouse; padrão: matchMedia
- *     raiz        elemento que recebe a classe (padrão: o body)     classe  nome da classe (padrão: `lei-limpo`)
+ *     pref()      'auto' | 'on' | 'off'                raiz  elemento que recebe a classe (padrão: o body)     classe  (padrão: `lei-limpo`)
  *     dica        texto curto mostrado uma vez, por 3 s, na primeira vez que os painéis somem
  */
 App.define('limpo', [], function () {
     'use strict';
-    const ESPERA = 3500, VOLTA = 4500;
+    const ESPERA = 3500, VOLTA = 3500, MOVE_MIN = 4;
 
     function criar(o) {
         const doc = o.doc || document, raiz = o.raiz || doc.body, classe = o.classe || 'lei-limpo';
         const pref = o.pref || (() => 'auto');
-        const detectar = o.semMouse || (() => { try { return !!window.matchMedia && !window.matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; } });
-        let ligado = false, t = null, vivo = true, dicaVista = false;
-        const semMouse = () => { const p = pref(); return p === 'on' ? true : p === 'off' ? false : detectar(); };
-        const pode = () => vivo && semMouse() && !!o.tocando() && !(o.ocupado && o.ocupado());
+        let ligado = false, t = null, vivo = true, dicaVista = false, ultX = -1, ultY = -1;
+        const ativo = () => pref() !== 'off';
+        const pode = () => vivo && ativo() && !!o.tocando() && !(o.ocupado && o.ocupado());
 
         function dica() {
             if (dicaVista || !o.dica) return; dicaVista = true;
@@ -36,11 +34,22 @@ App.define('limpo', [], function () {
         function desligar() { if (!ligado) return; ligado = false; raiz.classList.remove(classe); if (o.aoMudar) o.aoMudar(false); }
         function armar(ms) { clearTimeout(t); t = null; if (pode()) t = setTimeout(ligar, ms || ESPERA); }
         function parar() { clearTimeout(t); t = null; desligar(); }
+        const revelar = () => { if (ligado) desligar(); armar(VOLTA); };
+        const aoMover = (e) => {
+            const mexeu = Math.abs(e.clientX - ultX) + Math.abs(e.clientY - ultY) >= MOVE_MIN;
+            ultX = e.clientX; ultY = e.clientY;
+            if (mexeu && e.pointerType !== 'touch') revelar();
+        };
+        const aoApertar = (e) => { if (e.pointerType === 'mouse') revelar(); };
         // o toque que traz os controles de volta é engolido: não pula a narração para a frase tocada
         const aoClicar = (e) => { if (ligado) { e.preventDefault(); e.stopPropagation(); desligar(); armar(VOLTA); } else if (t) armar(VOLTA); };
-        const aoTecla = () => { if (ligado) desligar(); if (ligado || t || pode()) armar(VOLTA); };
+        const aoTecla = () => { if (ligado || t || pode()) revelar(); };
+        doc.addEventListener('pointermove', aoMover, true); doc.addEventListener('pointerdown', aoApertar, true);
         doc.addEventListener('click', aoClicar, true); doc.addEventListener('keydown', aoTecla, true);
-        return { armar, parar, ligado: () => ligado, semMouse, destruir() { vivo = false; parar(); doc.removeEventListener('click', aoClicar, true); doc.removeEventListener('keydown', aoTecla, true); } };
+        return {
+            armar, parar, ligado: () => ligado, ativo,
+            destruir() { vivo = false; parar(); ['pointermove', 'pointerdown', 'click', 'keydown'].forEach((n, i) => doc.removeEventListener(n, [aoMover, aoApertar, aoClicar, aoTecla][i], true)); }
+        };
     }
     return { criar, ESPERA, VOLTA };
 });
