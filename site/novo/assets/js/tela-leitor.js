@@ -111,7 +111,7 @@ App.define('tela-leitor', ['eventos', 'armazem', 'config', 'rotas', 'registro', 
         });
         tradutor.abrir(doc);
         const alinhar = d.alinhar.criar({ traduzirPalavra: (raw, lang) => tradutor.traduzir(raw, lang) });
-        const marc = d.marcacao.criar({ pagina, faixa: band, envoltorio: wrap, modo: () => modo, mapear: (a, b2, c2, e2) => alinhar.mapPos(a, b2, c2, e2) });
+        const marc = d.marcacao.criar({ pagina, faixa: band, envoltorio: wrap, modo: () => modo, mapear: (a, b2, c2, e2) => alinhar.mapPos(a, b2, c2, e2), mapearGrupo: (a, b2, c2, e2) => alinhar.mapGrupo(a, b2, c2, e2) });
         const posicao = d.posicao.criar({ doc: () => doc, aberto: () => !!sessao, pagina, aoPosicao: (i) => { if (!narrador.estado().tocando) { tradutor.ancora(i); tradutor.bombear(); } agendar(); } });
         const navegador = synth ? d['voz-navegador'].criar({ synth, Utterance: window.SpeechSynthesisUtterance, velocidade: () => config.get('rate'), voz: (idioma) => d.vozes.escolher(idioma, (config.get('voices') || {})[idioma], synth.getVoices()) }) : null;
         const neural = d['voz-neural'].criarNeural({ velocidade: () => config.get('rate'), aoFalhar: () => { estado.textContent = 'Voz neural indisponível agora; usando a voz do navegador.'; } });

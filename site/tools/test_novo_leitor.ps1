@@ -320,6 +320,14 @@ $test = @'
       var ptF = 'O comerciante de diligência laboriosa', enT = 'The merchant of laborious diligence';
       var q1 = alN.mapPos(ptF, ptF.indexOf('diligência'), enT, 'pt'), q2 = alN.mapPos(ptF, ptF.indexOf('laboriosa'), enT, 'pt');
       ok('AL2 português falado, inglês na tela: "diligência" cai em "diligence" e "laboriosa" em "laborious"; o resto da frase segue em ordem; igual ao app de hoje', enT.slice(q1).indexOf('diligence') === 0 && enT.slice(q2).indexOf('laborious') === 0 && q1 === LD.mapPos(ptF, ptF.indexOf('diligência'), enT, 'pt') && q2 === LD.mapPos(ptF, ptF.indexOf('laboriosa'), enT, 'pt'));
+      var gLab = alN.mapGrupo(enF, iLab, ptT, 'en'), gDil = alN.mapGrupo(enF, iDil, ptT, 'en'), gCom = alN.mapGrupo(enF, enF.indexOf('merchant'), ptT, 'en'), gThe = alN.mapGrupo(enF, 0, ptT, 'en');
+      ok('AL3 GRUPO DE PALAVRAS INVERTIDAS: "laborious" e "diligence" (inglês falado) apontam para o MESMO grupo "diligência laboriosa" no português da tela (as duas palavras juntas, marcadas de uma vez); "merchant" e "The" seguem sozinhas, em ordem', gLab && gDil && gLab.s === gDil.s && gLab.e === gDil.e && ptT.slice(gLab.s, gLab.e) === 'diligência laboriosa' && gLab.invertido && gLab.palavras === 2 && ptT.slice(gCom.s, gCom.e) === 'comerciante' && !gCom.invertido && ptT.slice(gThe.s, gThe.e) === 'O' && !gThe.invertido, JSON.stringify([gLab, gDil, gCom, gThe]));
+      var gD2 = alN.mapGrupo(ptF, ptF.indexOf('diligência'), enT, 'pt'), gL2 = alN.mapGrupo(ptF, ptF.indexOf('laboriosa'), enT, 'pt');
+      ok('AL4 o mesmo no sentido contrário (português falado, inglês na tela): "diligência" e "laboriosa" apontam para o grupo "laborious diligence"', gD2 && gL2 && gD2.s === gL2.s && gD2.e === gL2.e && enT.slice(gD2.s, gD2.e) === 'laborious diligence' && gD2.invertido, JSON.stringify([gD2, gL2]));
+      var enS = 'The merchant spoke about diligence today', ptS = 'O comerciante falou sobre diligência hoje';
+      var seqS = enS.split(' ').map(function (w) { return alN.mapGrupo(enS, enS.indexOf(w), ptS, 'en'); });
+      ok('AL5 SEM INVERSÃO nada é agrupado: em frase de ordem direta cada palavra falada aponta para uma palavra só, e o ponto marcado é o mesmo do mapPos (nada muda para quem não tem inversão)', seqS.every(function (g, i) { return g && g.palavras === 1 && !g.invertido && g.s === alN.mapPos(enS, enS.indexOf(enS.split(' ')[i]), ptS, 'en'); }), seqS.map(function (g) { return g && ptS.slice(g.s, g.e); }).join('|'));
+      ok('AL6 sem texto para alinhar, o grupo é nulo e a marcação cai no caminho de antes', alN.mapGrupo('', 0, ptS, 'en') === null && alN.mapGrupo(enS, 0, '', 'en') === null);
       var chamadasPal = 0, alP = ALM.criar({ traduzirPalavra: function (raw, lang) { chamadasPal++; return traduzPal(raw, lang); }, armazenar: false }), v0 = alP.versao();
       await alP.preparar('Frumious bandersnatch and the zorbal', 'en'); var c1 = chamadasPal, v1 = alP.versao(); await alP.preparar('Frumious bandersnatch and the zorbal', 'en');
       ok('AL5 PREPARAR PALAVRAS: traduz cada palavra nova (3 letras ou mais) uma só vez, guarda no cache (a segunda preparação não chama o tradutor), e a versão sobe para o alinhamento se refazer; as traduções gravadas são as mesmas que o app de hoje guardou', c1 === 5 && chamadasPal === 5 && v1 === v0 + 1 && alP.palavras()['en|zorbal'] === '[pt] zorbal' && cacheHoje['en|zorbal'] === alP.palavras()['en|zorbal'] && cacheHoje['en|frumious'] === alP.palavras()['en|frumious'], 'chamadas=' + chamadasPal + ' ' + JSON.stringify(Object.keys(alP.palavras())));
@@ -545,6 +553,24 @@ $test = @'
       ok('T9 AO SAIR DA TELA: a leitura é gravada no mesmo banco do app de hoje (palavras ouvidas e posição, com carimbo de gravação) e o registro de estudo conta as palavras ouvidas; a tela libera tudo (nenhuma sessão aberta)', !!meta && meta.heard > 0 && typeof meta.pos === 'number' && meta.savedAt > 0 && TLt.atual() === null, meta ? 'heard=' + meta.heard + ' pos=' + meta.pos : 'sem meta');
       location.hash = '#/ler/nao-existe'; await until(function () { return /não encontrado/.test(document.getElementById('vista').textContent); }, 5000);
       ok('T10 LIVRO QUE NÃO EXISTE neste aparelho: mensagem clara em português (traga pela Estante ou carregue o backup), sem tela quebrada', /não encontrado/.test(document.getElementById('vista').textContent));
+      // ===================== R2.5i · palavras que se invertem entre os idiomas: marcadas JUNTAS durante a narração =====================
+      await dbL.put('docs', { id: 'tl2', lang: 'en', paras: [{ t: 'p', s: ['The merchant of laborious diligence.'] }] });
+      await dbL.put('meta', { id: 'tl2', title: 'Livro das palavras invertidas', lang: 'en', pages: 0, sentences: 1, words: 5, added: 1, trDone: 1, trTotal: 1, pos: 0, heard: 0, lastOpened: 0, x: {} });
+      await dbL.put('tr', ['O comerciante de diligência laboriosa.'], 'tl2:0');
+      App.get('armazem').ls.setRaw('dd-ingles-modo', 'single'); CFG.set('readLang', 'pt'); CFG.set('audioLang', 'en'); CFG.set('rate', 1); Hn.m = criarMotor({ palavras: 25 });
+      location.hash = '#/ler/tl2';
+      await until(function () { return document.querySelectorAll('#lb-text .lb-s').length === 1 && /diligência laboriosa/.test(document.getElementById('lb-text').textContent); });
+      var snaps = [], offW = App.get('eventos').on('narracao-palavra', function () {
+        var todas = Array.from(document.querySelectorAll('#lb-text .wd')), now = todas.filter(function (x) { return x.classList.contains('now'); });
+        snaps.push({ txt: now.map(function (x) { return x.textContent; }).join('+'), ini: now.length ? todas.indexOf(now[0]) : -1, grp: now.length > 1 && now.every(function (x) { return x.classList.contains('grp'); }), grpFim: now.length > 1 && now[now.length - 1].classList.contains('grp-fim') && now[0].classList.contains('grp-ini') });
+      });
+      document.getElementById('lei-play').click();
+      await until(function () { return Hn.m.log.length >= 1; }); await until(function () { return snaps.length >= 5 && /Ouvir/.test(document.getElementById('lei-play').textContent); }); offW();
+      var textos = snaps.map(function (s) { return s.txt; }), ordem = snaps.every(function (s, i) { return i === 0 || s.ini >= snaps[i - 1].ini; });
+      var estados = textos.filter(function (t, i) { return i === 0 || t !== textos[i - 1]; });
+      ok('I1 DURANTE A NARRAÇÃO em inglês com o texto em português, "laborious diligence" marca "diligência laboriosa" JUNTAS (as duas palavras com a marca ao mesmo tempo) e o destaque NUNCA volta atrás: sequência O → comerciante → de → [diligência + laboriosa]', /^O > comerciante > de > diligência\+laboriosa\.?$/.test(estados.join(' > ')) && ordem && snaps.filter(function (s) { return s.grp && s.grpFim; }).length >= 2, textos.join(' | ') + ' ini=' + snaps.map(function (s) { return s.ini; }).join(','));
+      ok('I2 sem grupo, nada muda: palavras sem inversão continuam marcadas uma de cada vez (sem a classe de grupo)', snaps.slice(0, 3).every(function (s) { return s.txt.indexOf('+') < 0 && !s.grp; }));
+      location.hash = '#/estante'; await until(function () { return !App.get('tela-leitor').atual(); });
       location.hash = '#/estante'; CFG.set('audioLang', 'en'); CFG.set('readLang', 'en');
     } catch (e) { fails++; out.push('FAIL exceção: ' + e + ' ' + (e && e.stack ? e.stack.split('\n')[1] : '')); }
     out.push('RESULTADO: ' + (fails ? fails + ' falha(s)' : 'tudo certo'));

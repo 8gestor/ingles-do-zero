@@ -1,6 +1,15 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-02 · Palavras invertidas entre os idiomas são marcadas JUNTAS na narração (app novo)
+
+- **Relato do autor:** a transição das palavras compostas atrapalha a leitura; em vez de ficar pulando de palavra em palavra, marcar as duas juntas, para saber que em inglês a ordem se inverte.
+- **Causa:** com o áudio em inglês e o texto em português, "laborious diligence" é "diligência laboriosa". O alinhamento acertava cada palavra, mas a marca andava uma palavra por vez e **pulava para trás** (laboriosa, depois diligência), a cada frase com adjetivo e substantivo trocados.
+- **Correção:** `alinhar.js` ganhou `mapGrupo` (palavras faladas vizinhas cujo alinhamento volta atrás, ou cai no trecho já coberto, formam um grupo; o grupo cobre do início da primeira ao fim da última palavra alinhada). `marcacao.js` aceita `mapearGrupo` e marca o grupo inteiro de uma vez (classes `grp`, `grp-ini`, `grp-fim`; só troca quando o grupo muda). `novo.css`: sublinhado pontilhado contínuo no grupo, que aparece também em preto e branco e **não muda o tamanho do texto** (nada se mexe na tela). **Sem inversão nada muda** (grupo de uma palavra = o mesmo ponto do `mapPos`). O `mapPos` não foi alterado, então a paridade com o app de hoje (AL1, AL2, 400 pares aleatórios) segue valendo.
+- **Teste:** `test_novo_leitor.ps1` 83 → **89** (AL3 e AL4 grupo nos dois sentidos, AL5 ordem direta sem grupo, AL6 sem texto; I1 na tela: sequência O → comerciante → de → [diligência + laboriosa], destaque nunca volta atrás; I2 sem grupo, nada muda). **Conferido por mutação:** sem o `mapearGrupo` na tela, e sem o agrupamento, os testes falham.
+- **Não mexe nas setas** (explorar): ali o aluno escolhe a palavra e a equivalente aparece numa etiqueta; não há pulo.
+- **Não publicado. App de hoje (`ingles.js`) não foi alterado:** o mesmo pulo existe lá; portar é uma decisão do autor.
+
 ## 2026-12-01 · R2.5h: folha "Comentar o trecho" (Nota, Comentar, Contexto), para todas as telas
 
 - **Autorização do autor:** "CONTINUE, E TRABALHE O FORMATO PARA VÁRIAS TELAS". Branch `feature/r2-5-comentar` (nada commitado, nada publicado). A especificação é a proposta visual aprovada em 23/11 (opção A).

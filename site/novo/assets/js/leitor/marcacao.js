@@ -13,6 +13,7 @@
  *     faixa / envoltorio   elemento da faixa de linha e o elemento que a contém (`lb-band`, `lb-wrap`)
  *     modo()       modo de leitura atual ('tele' esconde a faixa e troca a rolagem suave por seca)
  *     mapear(textoFalado, ci, textoDaTela, idiomaFalado) -> posição na frase da tela (alinhamento entre idiomas; padrão: proporcional)
+ *     mapearGrupo(...) -> { s, e, palavras } (opcional): se a ordem das palavras se inverte entre os idiomas, marca o grupo JUNTO (classes `grp`, `grp-ini`, `grp-fim`)
  *     eventos      barramento do app; `ligar()` escuta `narracao-frase`, `narracao-palavra` e `narracao-estado`
  *   marcacao.frase(p, s) · marcacao.palavra(ci, len, texto, idioma) · marcacao.parou() · marcacao.reaplicar(i) · marcacao.estado()
  */
@@ -22,7 +23,8 @@ App.define('marcacao', [], function () {
     function criar(o) {
         const pagina = o.pagina, faixa = o.faixa, envoltorio = o.envoltorio, modo = o.modo || (() => 'leitura'), mapear = o.mapear;
         const janela = o.janela || window;
-        let marca = null, palavra = -1;
+        const mapearGrupo = o.mapearGrupo;
+        let marca = null, palavra = -1, palavraFim = -1;
         const rolagem = o.rolagem || ((el, suave) => el.scrollIntoView({ block: 'center', behavior: suave ? 'smooth' : 'auto' }));
 
         function envolver(sp) {
@@ -65,16 +67,24 @@ App.define('marcacao', [], function () {
             const palavras = envolver(sp);
             if (!palavras.length) return;
             const D = sp._orig.length;
-            const pos = sp._orig === textoFalado ? ci : (mapear ? mapear(textoFalado, ci, sp._orig, idiomaFalado) : (ci / len) * D);
-            let k = 0;
-            while (k < palavras.length - 1 && palavras[k].e <= pos) k++;
-            if (k === palavra) return;
-            if (palavra >= 0 && palavras[palavra]) palavras[palavra].el.className = 'wd';
-            palavra = k;
-            palavras[k].el.className = 'wd w now';
+            let k = 0, kf = -1;
+            const g = sp._orig !== textoFalado && mapearGrupo ? mapearGrupo(textoFalado, ci, sp._orig, idiomaFalado) : null;
+            if (g && g.palavras > 1) {                       // ordem invertida entre os idiomas: o grupo todo é marcado de uma vez, sem pular de palavra em palavra
+                while (k < palavras.length - 1 && palavras[k].e <= g.s) k++;
+                kf = k; while (kf < palavras.length - 1 && palavras[kf + 1].s < g.e) kf++;
+            } else {
+                const pos = sp._orig === textoFalado ? ci : (g ? g.s : (mapear ? mapear(textoFalado, ci, sp._orig, idiomaFalado) : (ci / len) * D));
+                while (k < palavras.length - 1 && palavras[k].e <= pos) k++;
+                kf = k;
+            }
+            if (k === palavra && kf === palavraFim) return;
+            tirarPalavra(palavras);
+            palavra = k; palavraFim = kf;
+            for (let x = k; x <= kf; x++) palavras[x].el.className = 'wd w now' + (kf > k ? ' grp' + (x === k ? ' grp-ini' : '') + (x === kf ? ' grp-fim' : '') : '');
             moverFaixa(palavras[k].el);
             manterVisivel(palavras[k].el);
         }
+        function tirarPalavra(palavras) { if (palavra >= 0 && palavras) for (let x = palavra; x <= Math.max(palavra, palavraFim); x++) if (palavras[x]) palavras[x].el.className = 'wd'; }
         function marcarSpan(ligado) {
             if (!marca) return;
             const el = pagina.paraEl(marca.p);
@@ -89,15 +99,15 @@ App.define('marcacao', [], function () {
         function frase(p, s) {
             marcarSpan(false);
             const pe = pagina.paraEl(p); if (pe && !pe.firstChild) pagina.pintar(p);        // pintura em partes: garante o parágrafo falado
-            marca = { p, s }; palavra = -1;
+            marca = { p, s }; palavra = -1; palavraFim = -1;
             const sp = marcarSpan(true);
             if (sp) { moverFaixa(sp); manterVisivel(sp); }
         }
-        function limpar() { marcarSpan(false); marca = null; palavra = -1; moverFaixa(null); }
+        function limpar() { marcarSpan(false); marca = null; palavra = -1; palavraFim = -1; moverFaixa(null); }
         // a narração parou: a marca da frase fica, a palavra e a faixa saem
-        function parou() { if (marca) { marcarSpan(false); moverFaixa(null); palavra = -1; marcarSpan(true); } }
+        function parou() { if (marca) { marcarSpan(false); moverFaixa(null); palavra = -1; palavraFim = -1; marcarSpan(true); } }
         // o parágrafo foi repintado (tradução chegou, mudou o modo): se é o falado, a marca volta
-        function reaplicar(i) { if (marca && marca.p === i) { palavra = -1; marcarSpan(true); } }
+        function reaplicar(i) { if (marca && marca.p === i) { palavra = -1; palavraFim = -1; marcarSpan(true); } }
         function ligar(eventos) {
             const ev = eventos || o.eventos;
             return [
@@ -106,7 +116,7 @@ App.define('marcacao', [], function () {
                 ev.on('narracao-estado', (e) => { if (e && e.tocando === false) parou(); })
             ];
         }
-        return { frase, palavra: palavraEm, parou, limpar, reaplicar, ligar, estado: () => ({ marca: marca && { p: marca.p, s: marca.s }, palavra }), moverFaixa, manterVisivel };
+        return { frase, palavra: palavraEm, parou, limpar, reaplicar, ligar, estado: () => ({ marca: marca && { p: marca.p, s: marca.s }, palavra, fim: palavraFim }), moverFaixa, manterVisivel };
     }
     return { criar };
 });
