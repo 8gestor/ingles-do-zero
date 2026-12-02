@@ -77,7 +77,7 @@ A progressão é por **textos cada vez mais ricos**, não por unidades de aula. 
 | **4** | Pensamento clássico | Filosofia e memórias (ex.: Epicteto, Platão, Emerson) | contexto denso, escrita com objeção | C1 |
 | **5** | Densidade | Textos longos e ambíguos (ex.: Sêneca, Tolstói) | poucas muletas, discussão aberta | C2 |
 
-**Achado importante:** o roteiro de 8 semanas que já existe cobre bem os degraus **3 a 5**. **O degrau 0 a 2 está vazio**, e é exatamente o "do zero". Preencher isso é o maior trabalho de **conteúdo** da reconstrução. Todo texto deve ser de **domínio público** ou autoral nosso; **verificar a licença livro a livro** antes de entrar (Standard Ebooks/Project Gutenberg como fonte; adaptações produzidas aqui são declaradas como adaptação).
+**Achado importante:** o roteiro de 8 semanas que já existe cobre bem os degraus **3 a 5**. **O degrau 0 a 2 está vazio**, e é exatamente o "do zero". Preencher isso é o maior trabalho de **conteúdo** da reconstrução. Todo texto deve ser de **domínio público** ou autoral nosso; **verificar a licença livro a livro** antes de entrar (Standard Ebooks/Project Gutenberg como fonte; adaptações produzidas aqui são declaradas como adaptação). **(Revisto em 02/12/2026: o autor decidiu não criar adaptações; o "do zero" deixa de ser lacuna a preencher com textos adaptados e passa a ser resolvido com apoio sobre livros reais.)**
 
 ### 3.4 Ritmo maior
 - **Semana**: um livro (ou um capítulo longo) com plano de 7 dias, cota diária e **fechamento** (revisão com números reais + resumo). Já existe.
@@ -245,7 +245,7 @@ Barra inferior: **Hoje · Estante · Palavras · Progresso** (a Leitura abre de 
 | **Novo:** notas de contexto e de padrão | **Criar** | Catálogo |
 | **Novo:** discussão do capítulo com retorno por regras | **Criar** | Atividades |
 | **Novo:** gravação local para se ouvir (shadowing) | **Criar** (opcional) | Atividades |
-| **Novo:** degraus 0–2 (adaptações de domínio público) | **Criar** | Catálogo |
+| **Novo:** degraus 0–2 (adaptações de domínio público) | **Criar** | Catálogo | **(CANCELADO em 02/12/2026: só livros reais.)**
 | **Novo:** instalável/offline (service worker) | **Criar** | Núcleo |
 
 ---
@@ -271,7 +271,7 @@ Barra inferior: **Hoje · Estante · Palavras · Progresso** (a Leitura abre de 
 | **R3 · Telas essenciais** | Hoje, Estante, Leitura (4 modos), Palavras, Progresso | O autor usa o app novo no dia a dia no celular e no PC | G |
 | **R4 · Atividades** | Shadowing (com gravação), ditado, escrita, cartões cloze, andamento unificado | Sessão do dia completa de ponta a ponta | M |
 | **R5 · Catálogo e contexto** | Formato de catálogo + validador; degraus 3–5 migrados; notas, perguntas e discussão nos 8 livros do roteiro | `validar-catalogo` verde; um livro completo com todas as camadas | G |
-| **R6 · Degraus 0–2** | Adaptações de domínio público (fábulas, contos), com licença conferida e declaração de IA | Uma pessoa iniciante conclui o degrau 0 e dá retorno | G (conteúdo) |
+| **R6 · Degraus 0–2** | Adaptações de domínio público (fábulas, contos), com licença conferida e declaração de IA | Uma pessoa iniciante conclui o degrau 0 e dá retorno | G (conteúdo) | **(CANCELADA em 02/12/2026: só livros reais; as seis fábulas do Degrau 0 já foram retiradas do site.)**
 | **R7 · Offline e aparelhos** | Service worker; testes em celular real, tablet, Kindle/TV (quando houver aparelho) | Roteiro de testes por aparelho preenchido | M |
 | **R8 · Troca e limpeza** | App novo vira o principal; aba do livro vira link; remove iframe, `legado-livro/`, manual duplicado | Paridade 100% + backup do aluno carregando sem perda | P |
 
@@ -284,7 +284,7 @@ Esforço: P = pequeno, M = médio, G = grande (referência relativa; o custo rea
 | Risco | Efeito | Mitigação |
 |---|---|---|
 | Reescrever um monólito de 79 KB muito testado | Regressões sutis (sincronia da narração, posição de leitura) | Paridade primeiro, testes de hoje como contrato, versão atual no ar até o fim |
-| Conteúdo dos degraus 0–2 (volume e qualidade) | O "do zero" não fica pronto; erros ensinam errado | Começar por poucos textos curtos; validador automático; revisão do autor priorizando o degrau 0; declarar IA |
+| Conteúdo dos degraus 0–2 (volume e qualidade) | O "do zero" não fica pronto; erros ensinam errado | Começar por poucos textos curtos; validador automático; revisão do autor priorizando o degrau 0; declarar IA | **(Risco encerrado em 02/12/2026: não haverá adaptações.)**
 | **Direitos autorais** (adaptações, traduções, notas) | Problema legal | Só domínio público ou texto autoral; licença e fonte por livro; auditoria no validador |
 | Reconhecimento de fala no Chrome pode enviar áudio a servidores de terceiros (**verificar**) | Quebra a regra de privacidade | Opcional, desligado por padrão, com aviso claro; ou não usar (ver Q1) |
 | IA em tempo de uso custa dinheiro | Fere o "gratuito" | IA só na **produção** do conteúdo; em uso, só modelo local opcional (ver Q2) |
@@ -300,7 +300,7 @@ Marcadas **(?)** até o autor decidir. As quatro primeiras mudam o desenho e for
 
 1. **Q1 · Falar — DECIDIDO 22/11/2026: shadowing + gravar-se e comparar, tudo local** (sem reconhecimento de voz de terceiros; sem enviar áudio). Reavaliar reconhecimento de voz opcional só depois, com verificação de privacidade.
 2. **Q2 · Conversa sobre o livro — DECIDIDO 22/11/2026: roteiro e retorno por regras**, produzidos junto com o conteúdo (custo zero, funciona offline); modelo de IA local do navegador só como extra opcional. Chave de IA do aluno fica como ideia futura.
-3. **Q3 · Quem está no zero — DECIDIDO 22/11/2026: ambos, com adaptações como ponte.** Degraus 0 a 2 = adaptações de domínio público (IA, declaradas, revisadas pelo autor); originais a partir do degrau 3.
+3. **Q3 · Quem está no zero — DECIDIDO 22/11/2026: ambos, com adaptações como ponte. SUBSTITUÍDO em 02/12/2026: só livros reais.** As adaptações (degraus 0 a 2) foram descartadas e as seis fábulas do Degrau 0 saíram do site. O "do zero" começa por livros reais, com apoio (tradução ligada, ouvir devagar, shadowing, notas); para quem está começando, o menor livro do roteiro é o Enchiridion, de Epicteto.
 4. **Q4 · Como reconstruir — DECIDIDO 22/11/2026: ao lado, módulo a módulo.** O site atual segue no ar; o novo só vira o principal quando passar em todos os testes de hoje (seção 7).
 5. **Q5 · Áudio — DECIDIDO 01/12/2026: por enquanto nada pago.** Só voz sintética (navegador e Piper); gravações humanas ficam fora até o autor rever.
 6. **Q6 · Nome do projeto e do domínio final — DECIDIDO 01/12/2026: manter o provisório** (`ingles-do-zero`, `ingles.vocealgoritmo.com.br`). Rever perto de o app novo virar o principal.
@@ -326,6 +326,7 @@ Marcadas **(?)** até o autor decidir. As quatro primeiras mudam o desenho e for
 | 2026-12-01 | **Nome e domínio** (Q6): manter o provisório (`ingles-do-zero`, `ingles.vocealgoritmo.com.br`) | Autor |
 | 2026-12-01 | **Sustento** (Q7): não bloqueia; adiado | Autor |
 | 2026-12-01 | **Revisão** (Q8): "revisar"; toda adaptação e nota passa pela revisão do autor | Autor |
+| 2026-12-02 | **Só livros reais**: as seis fábulas do Degrau 0 foram retiradas e as adaptações por IA (degraus 0 a 2) saem do desenho; o foco é aprender a construir linguagem, audição e leitura com livros reais (substitui Q3) | Autor |
 | 2026-11-23 | **Telas do Leitor** (proposta visual aprovada): notas em **folha que sobe** no celular e **coluna na margem** em tela larga; retorno da escrita por **lista de regras na hora** (modelo local só como extra opcional); **gravar-se opcional e local** em Comentar e Escrever. Quatro telas: Ler e ouvir, Comentar o trecho (Nota, Comentar, Contexto), Escrever, Minhas notas | Autor |
 
 ---

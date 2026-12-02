@@ -7,7 +7,7 @@
  * Formato do arquivo (v1): { v: 1, chave, de: 'en', para: 'pt', origem: 'texto da declaração', paras: [ [frase, frase…], … ] }
  *   `paras[i]` traduz o parágrafo i do livro, frase por frase: mesmo número de parágrafos e de frases do documento do aluno. Arquivo que não
  *   casa com o texto é IGNORADO (o livro abre normalmente, só sem a tradução pronta).
- * Chave: `x.roteiro` do documento (os 9 livros do roteiro) ou `degrau0-<n>` (as primeiras histórias).
+ * Chave: `x.roteiro` do documento (os 9 livros do roteiro).
  *
  * Fluxo do autor: no computador, abrir o livro, "Traduzir tudo" (Tradutor do Chrome) e tocar em "Exportar tradução para o catálogo": baixa o arquivo
  * `<chave>.pt.json`, que vai para `site/assets/livros/`. A origem é declarada na tela ("automática, ainda em revisão pelo autor") até a revisão.
@@ -25,7 +25,7 @@
     };
     const tx = (k) => (TXT[D.state.readLang] || TXT.pt)[k];
 
-    const chave = (doc) => { const x = (doc && doc.x) || {}; return x.roteiro ? String(x.roteiro) : (x.degrau0 != null ? 'degrau0-' + x.degrau0 : null); };
+    const chave = (doc) => { const x = (doc && doc.x) || {}; return x.roteiro ? String(x.roteiro) : null; };
     const baixar = (url) => new Promise((ok) => {
         try {
             const r = new XMLHttpRequest(); r.open('GET', url);

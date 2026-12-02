@@ -1,6 +1,15 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-02 · Só livros reais: as seis fábulas do Degrau 0 saem do site
+
+- **Decisão do autor:** "as pequenas histórias de 1 a 6 não tenho mais interesse; a ideia é aprender a construir linguagem, audição e leitura com os livros reais. Retire-os e vamos enfatizar os livros reais." Substitui a Q3 (adaptações como ponte) e cancela as adaptações por IA dos degraus 0 a 2 (`docs/07`, seções 10 e 11, e as linhas do inventário e do roadmap R6).
+- **Saiu:** `ingles-degrau0.js` (o bloco "Degrau 0 · Primeiras histórias" da Biblioteca), `assets/livros/degrau0-primeiras-historias.txt`, a chave `degrau0-<n>` do catálogo de traduções, as menções no manual (português e inglês: tabela, "Primeiro dia", "Biblioteca e livros", nuvem e declaração de IA) e no LEIAME dos livros, e os testes **DG1–DG7** (`test_ingles_modulos.ps1` 280 → **273**).
+- **Ficou e passa a ser o centro:** o **Livro da semana** (9 livros reais de domínio público), o plano de 7 dias, o fechamento da semana e o envio de livros do próprio aluno. O manual agora diz "Comece por um livro de verdade" e, para quem está começando do zero, aponta o menor livro do roteiro, o **Enchiridion, de Epicteto** (cerca de 8 mil palavras, semana 3), com os quatro passos de leitura, escuta devagar, shadowing e palavras novas aplicados ao livro real. O app novo não tinha nada do Degrau 0.
+- **Não apagado: os dados do autor no navegador.** As seis histórias que ele já abriu continuam na Biblioteca dele como textos comuns (com a posição de leitura e as palavras ouvidas, que entram nas estatísticas); ele pode excluí-las pelo botão de excluir da lista. Nada foi apagado do aparelho dele.
+- **Conferido:** todas as suítes e a bateria de aparelhos passam; não sobrou referência ao Degrau 0 no código nem no manual.
+- **Para "enfatizar os livros reais" ainda cabe decidir (propostas, nada feito):** (a) o texto de abertura da Biblioteca ("Leia em um idioma, ouça no outro.") citar os livros reais; (b) mostrar os 9 livros do roteiro como uma estante visível na Biblioteca, com autor, tamanho e se já têm tradução pronta; (c) a ordem do roteiro: hoje a semana 1 é *Noites Brancas* (20 mil palavras) e o menor livro é o Epicteto (8 mil).
+
 ## 2026-12-02 · Primeira tradução do catálogo: Epicteto, Enchiridion
 
 - **Pedido do autor:** começar pelo menor livro ("pode ser o menor"). **Feito pelo Chrome do computador do autor**, com o botão publicado: o livro foi trazido para a Biblioteca (como o roteiro faria, semana 3), **Traduzir tudo** (Tradutor do Chrome, en→pt, 124 parágrafos em 18 s) e **Exportar tradução para o catálogo**. O arquivo está em `site/assets/livros/epicteto-enchiridion.pt.json` (v1, 124 parágrafos, 377 frases, nenhuma vazia, 44,6 KB).
