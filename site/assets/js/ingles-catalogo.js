@@ -63,9 +63,10 @@
         if (estudo) estudo.appendChild(botao);
         if (estudo && estudo.parentNode) estudo.parentNode.insertBefore(area, estudo.nextSibling);
     })();
+    let avisoAte = 0;                                                       // a mensagem do download fica 10 s; a atualização periódica não a apaga
     function pintar() {
         const doc = D.doc, k = chave(doc);
-        nota.hidden = !(doc && doc.x && doc.x.trCat); nota.textContent = nota.hidden ? '' : tx('nota');
+        if (Date.now() >= avisoAte) { nota.hidden = !(doc && doc.x && doc.x.trCat); nota.textContent = nota.hidden ? '' : tx('nota'); }
         botao.textContent = tx('exportar');
         botao.hidden = !(doc && k && doc.lang === 'en' && !(doc.x && doc.x.trCat) && traduzido(doc));
         if (botao.hidden) area.hidden = true;
@@ -78,9 +79,9 @@
             if (!window.Blob || !window.URL || !URL.createObjectURL) throw new Error('sem download');
             const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = nome;
             document.body.appendChild(a); a.click(); a.remove();
-            nota.hidden = false; nota.textContent = tx('feito') + nome;
+            nota.hidden = false; nota.textContent = tx('feito') + nome; avisoAte = Date.now() + 10000;
         } catch (e) {
-            area.value = json; area.hidden = false; nota.hidden = false; nota.textContent = tx('copiar') + nome;
+            area.value = json; area.hidden = false; nota.hidden = false; nota.textContent = tx('copiar') + nome; avisoAte = Date.now() + 10000;
         }
     });
     D.on('open', (doc) => { pintar(); aplicar(doc || D.doc); });

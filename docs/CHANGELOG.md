@@ -1,6 +1,16 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-02 · Estante dos livros reais e segunda tradução do catálogo (Sêneca, Brevidade da Vida)
+
+- **Decisões do autor ("b e pode publicar, 3 gere as traduções"):** (b) mostrar os 9 livros como uma estante; publicar a remoção do Degrau 0 (**publicado**, deploy `8702b3f` conferido: `ingles-degrau0.js` dá 404 e o arquivo do Epicteto responde 200); gerar as traduções dos outros livros.
+- **Estante (Livro da semana, app de hoje):** cada um dos 9 livros mostra autor e título, tamanho (mil palavras), **tempo de leitura** (150 palavras por minuto, a média que o app usa: Epicteto "cerca de 55 min", Noites Brancas "cerca de 2 h 15 min"), a etiqueta **"o mais curto"** (só o Epicteto) e **"tradução pronta (automática, em revisão)"** ou **"sem tradução pronta ainda"**; em português e inglês. A lista agora fica **aberta** também durante um plano em andamento. A bandeira `tr` de cada livro está em `ROTEIRO` (`ingles-semana.js`) e **o teste ES2 garante que ela bate com os arquivos `assets/livros/*.pt.json`** (nem arquivo sem bandeira, nem bandeira sem arquivo).
+- **Tradução nova no catálogo:** `seneca-brevidade-da-vida.pt.json` (46 parágrafos, 348 frases, nenhuma vazia, 60,7 KB), gerada pelo Chrome do autor, com a origem declarada ("automática, ainda não revisada pelo autor"); o teste CT7 a confere contra o texto do livro. Ficam prontos: Epicteto e Sêneca (Brevidade).
+- **Defeito achado e corrigido no botão de exportar:** a mensagem "Arquivo gerado: …" sumia em até 2 s porque a atualização periódica do botão a apagava; agora fica 10 s (teste CT5b, conferido por mutação).
+- **Bloqueio ao gerar o resto (7 livros: Thoreau, Emerson, Platão, Sêneca Paz de Espírito, Noites Brancas, Tolstói, Stevenson):** o Chrome do autor só deixa o **primeiro** download de uma página sair e o deixa pendente (`.tmp` na pasta Downloads, que some quando a página muda); os seguintes são bloqueados, mesmo com clique real. Thoreau e Emerson já estão traduzidos e guardados no navegador do autor (53 e 55 parágrafos), faltando só tirar o arquivo de lá. Tentativas descartadas: ler o JSON pela ferramenta (truncado em ~1,5 mil caracteres e base64 bloqueado), copiar para a área de transferência (exige gesto do usuário) e um receptor local em 127.0.0.1 (**o sistema negou iniciar o processo em segundo plano; não foi contornado**). Opções para o autor na conversa de 2026-12-02.
+- **Efeito colateral no navegador do autor:** a Biblioteca dele recebeu os livros Epicteto, Sêneca (Brevidade), Thoreau e Emerson (traduzidos). Nada foi apagado.
+- **Testes:** `test_ingles_modulos.ps1` 273 → **277** (ES1 a ES3 estante; CT5b); suítes do app novo e bateria de aparelhos (145) verdes.
+
 ## 2026-12-02 · Só livros reais: as seis fábulas do Degrau 0 saem do site
 
 - **Decisão do autor:** "as pequenas histórias de 1 a 6 não tenho mais interesse; a ideia é aprender a construir linguagem, audição e leitura com os livros reais. Retire-os e vamos enfatizar os livros reais." Substitui a Q3 (adaptações como ponte) e cancela as adaptações por IA dos degraus 0 a 2 (`docs/07`, seções 10 e 11, e as linhas do inventário e do roadmap R6).

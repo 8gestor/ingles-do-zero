@@ -474,3 +474,6 @@ body.lb-limpo #lb-back, body.lb-limpo #lb-study, body.lb-limpo #lb-status, body.
 /* celular estreito (360 px): a barra de estudo não pode empurrar a tela para os lados; os itens da barra encolhem e o texto dos botões quebra de linha */
 .lb-toolbar > * { min-width: 0; }
 .lb-study > .lb-btn, .lb-study > .lb-mode { max-width: 100%; box-sizing: border-box; white-space: normal; overflow-wrap: anywhere; }
+/* estante dos livros reais (Livro da semana): etiquetas de tamanho, do mais curto e da tradução pronta; sem depender de cor */
+.lb-rot-meta .lb-rot-tag { padding: 1px 8px; border: 1px solid currentColor; border-radius: 999px; font-size: .72rem; opacity: .75; }
+.lb-rot-meta .lb-rot-tag.ready { opacity: 1; font-weight: 700; }
