@@ -468,3 +468,9 @@ html body.paper-mode .lb-rot .lb-rot-h, html body .lb-rot .lb-rot-h, html body .
 /* palavras que se invertem entre os idiomas ("laborious diligence" = "diligência laboriosa") são marcadas JUNTAS: sublinhado pontilhado contínuo
    (aparece também em preto e branco) e sem mudar o tamanho do texto, para nada pular na tela */
 html body[class] .wd.now.grp, html body[class] .tl-w.now.grp, html body[class] .tl-sw.now2.grp, html body[class] .lg-sw.now2.grp { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* leitura limpa (aparelhos sem mouse, durante a narração): só o texto, a marcação e a narração; o toque na tela traz os controles de volta (ingles-limpo.js) */
+body.lb-limpo #lb-back, body.lb-limpo #lb-study, body.lb-limpo #lb-status, body.lb-limpo #lb-banner, body.lb-limpo #lb-doc-meta, body.lb-limpo #lb-meta { display: none !important; }
+.lb-limpo-dica { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; max-width: 90vw; padding: 10px 16px; font-size: .85rem; text-align: center; color: var(--c-bg, #f4ecd8); background: var(--c-text, #222); border-radius: 999px; pointer-events: none; opacity: .92; }
+/* celular estreito (360 px): a barra de estudo não pode empurrar a tela para os lados; os itens da barra encolhem e o texto dos botões quebra de linha */
+.lb-toolbar > * { min-width: 0; }
+.lb-study > .lb-btn, .lb-study > .lb-mode { max-width: 100%; box-sizing: border-box; white-space: normal; overflow-wrap: anywhere; }

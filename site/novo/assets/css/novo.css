@@ -94,3 +94,7 @@ body { margin: 0; background: var(--c-bg, #f4ecd8); color: var(--c-text, #222); 
 /* palavras que se invertem entre os idiomas ("laborious diligence" = "diligência laboriosa") são marcadas JUNTAS: sublinhado pontilhado contínuo,
    que também aparece em preto e branco; não muda o tamanho do texto (nada pula na tela) */
 .wd.now.grp { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* leitura limpa (aparelhos sem mouse, durante a narração): só o texto, a marcação e a narração; o toque traz os controles de volta (limpo.js) */
+body.lei-limpo .novo-topo, body.lei-limpo .novo-menu, body.lei-limpo .lei-topo, body.lei-limpo .lei-faixa, body.lei-limpo .lei-acoes { display: none !important; }
+body.lei-limpo .novo-vista { padding-bottom: 24px; }
+.lei-dica { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 50; max-width: 90vw; padding: 10px 16px; font-size: .85rem; text-align: center; color: var(--c-bg, #f4ecd8); background: var(--c-text, #222); border-radius: 999px; pointer-events: none; opacity: .92; }
