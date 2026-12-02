@@ -124,8 +124,7 @@
         const doc = D.doc;
         if (!doc || !doc.paras[p] || doc.paras[p].s[s] == null) return null;
         if (lang === doc.lang) return doc.paras[p].s[s];
-        const tr = doc.tr[p];
-        return tr && tr[s] != null ? tr[s] : null;
+        return D.sentenceTr ? D.sentenceTr(p, s) : ((doc.tr[p] && doc.tr[p][s] != null) ? doc.tr[p][s] : null);   // inclui a tradução por frase, que chega antes do parágrafo
     }
     function neighbour(p, s, d) {
         const doc = D.doc; if (!doc) return null;

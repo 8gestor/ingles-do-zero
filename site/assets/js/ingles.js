@@ -433,7 +433,14 @@
     }
 
     // Tradução imediata de uma frase: a narração e a legenda não esperam o parágrafo inteiro ficar pronto.
-    const sentTr = {};
+    const sentTr = {}, sentOk = {};
+    // texto traduzido de uma frase, já pronto agora: o do parágrafo, ou o da tradução por frase (que chega antes do parágrafo inteiro); null se ainda não há
+    function sentenceTr(p, s) {
+        if (!doc) return null;
+        if (doc.tr[p] && doc.tr[p][s] != null) return doc.tr[p][s];
+        const v = sentOk[doc.id + ':' + p + ':' + s];
+        return v != null ? v : null;
+    }
     function trSentence(p, s) {
         if (!doc) return Promise.resolve(null);
         if (doc.tr[p] && doc.tr[p][s] != null) return Promise.resolve(doc.tr[p][s]);
@@ -446,9 +453,21 @@
                 const inst = await getInst(from, other(from));
                 if (!inst) return null;
                 return String(await inst.translate(src)).trim() || null;
-            })().catch(() => null).then((r) => { if (r === null) delete sentTr[key]; return r; });
+            })().catch(() => null).then((r) => { if (r === null) delete sentTr[key]; else sentOk[key] = r; return r; });
         }
         return sentTr[key];
+    }
+
+    // Buffer de tradução da fala: pede, em paralelo, as próximas `n` frases a partir de (p, s) (o cache `sentTr` ignora as já pedidas ou prontas).
+    // Com a escuta ou a leitura em outro idioma a frase seguinte nunca fica sem tradução quando a voz chega nela, mesmo com tradutor lento.
+    function prefetchSentences(p, s, n) {
+        if (!doc || (state.audioLang === doc.lang && state.readLang === doc.lang)) return;       // só precisa quando a escuta OU a leitura está no outro idioma
+        let q = p, k = s;
+        for (let i = 0; i < n; i++) {
+            k++;
+            if (k >= doc.paras[q].s.length) { q++; k = 0; if (q >= doc.paras.length) return; }
+            trSentence(q, k);
+        }
     }
 
     async function translatePara(i, inst) {
@@ -662,6 +681,16 @@
 
     /* ------------------------------------------------------------------ narração */
     const tts = { playing: false, token: 0, cursor: null, mark: null, word: -1, restart: false, pre: null };
+    /* Defeito conhecido do Chrome: uma fala pedida logo depois de `cancel()` é ENGOLIDA (nunca começa e o motor não avisa). Era a causa das paradas de
+     * vários segundos a cada toque numa frase, seta ou troca de velocidade: o app repetia o pedido colado no cancelamento e ele sumia de novo.
+     * Agora toda fala espera SAFE_MS depois do último cancelamento (`speakSafe`) e o vigia de partida reage em poucos segundos, não em 7. */
+    let lastCancel = -1e9;
+    const SAFE_MS = 90, START_WATCH_MS = 2500;
+    function cancelSpeech() { lastCancel = performance.now(); synth.cancel(); }
+    function speakSafe(u, still) {
+        const w = SAFE_MS - (performance.now() - lastCancel);
+        if (w > 0) setTimeout(() => { if (!still || still()) synth.speak(u); }, w); else synth.speak(u);
+    }
     function postParent(msg) { if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*'); }
 
     // Preferência de voz: neural ("Natural", Edge) > Google (rede) > locais; o idioma exato (en-US, pt-BR) desempata.
@@ -715,7 +744,7 @@
         for (let guard = 0; guard < 4; guard++) {
             k++;
             if (k >= doc.paras[q].s.length) { q++; k = 0; if (q >= doc.paras.length) return null; }
-            const x = state.audioLang === doc.lang ? doc.paras[q].s[k] : (doc.tr[q] && doc.tr[q][k]);
+            const x = state.audioLang === doc.lang ? doc.paras[q].s[k] : sentenceTr(q, k);
             if (x == null) return null;
             if (/\p{L}|\p{N}/u.test(x)) return { text: x, lang: state.audioLang };
         }
@@ -729,7 +758,7 @@
         return new Promise((resolve) => {
             const rate = curRate();
             let h = tts.pre && tts.pre.text === text && tts.pre.lang === lang && tts.pre.rate === rate ? tts.pre : null;
-            if (tts.pre && !h) { synth.cancel(); }                       // sobrou frase enfileirada que não é esta (o fluxo mudou): limpa a fila
+            if (tts.pre && !h) { cancelSpeech(); }                       // sobrou frase enfileirada que não é esta (o fluxo mudou): limpa a fila
             tts.pre = null;                                              // a frase já estava na fila do motor: só assume os ganchos
             const fresh = !h; if (!h) h = newUtt(text, lang, rate);
             const v = h.v;
@@ -748,12 +777,20 @@
                 }
                 resolve(tts.restart ? (tts.restart = false, 'restart') : r);
             };
+            // buffer: a próxima frase entra na fila do motor enquanto esta toca, e ele a fala sem lacuna. Tenta a cada ciclo (não só na partida): se a
+            // tradução da frase seguinte chega no meio da fala, ela entra na fila na hora (antes a chance única da partida era perdida e vinha uma parada).
+            const tryAhead = () => {
+                if (!ahead || settled || tts.pre || !canQueueAhead()) return;
+                const nx = ahead();
+                if (nx) { tts.pre = newUtt(nx.text, nx.lang, rate); speakSafe(tts.pre.u); }
+            };
             const begin = () => {
                 t0 = h.t0 || performance.now();
                 timer = setInterval(() => {      // segue pelo tempo estimado: sozinho sem evento de palavra; com evento, só cobre o que ele atrasou
                     const now = performance.now(), el = (now - t0) / 1000;
                     // vigia: a voz começou e emudeceu (voz de rede que morre no meio): cancela e a leitura segue para a frase seguinte
-                    if (now - t0 > (WT / (cps * rate) * 2.2 + 6) * 1000 && now - (lastEv || t0) > 6000) { tts.pre = null; synth.cancel(); return; }
+                    if (now - t0 > (WT / (cps * rate) * 2.2 + 6) * 1000 && now - (lastEv || t0) > 6000) { tts.pre = null; cancelSpeech(); return; }
+                    tryAhead();
                     if (!onProg) return;
                     const target = Math.min(WT, el * cps * rate);                  // posição esperada: busca binária no tempo acumulado
                     let lo = 0, hi = text.length - 1;
@@ -765,10 +802,7 @@
                     }
                     onProg(lo, text.length);
                 }, 60);
-                if (ahead && !tts.pre && canQueueAhead()) {                      // buffer: a próxima frase entra na fila agora e o motor a fala sem lacuna
-                    const nx = ahead();
-                    if (nx) { tts.pre = newUtt(nx.text, nx.lang, rate); synth.speak(tts.pre.u); }
-                }
+                tryAhead();
             };
             h.onstart = begin;
             h.onboundary = (e) => {
@@ -781,14 +815,14 @@
             // vigia de partida: o motor engoliu o speak() (ou a voz não carregou): tenta a mesma frase de novo uma vez; se repetir, pula
             wd = setTimeout(() => {
                 if (settled || h.started) return;
-                synth.cancel(); tts.pre = null;
+                cancelSpeech(); tts.pre = null;
                 const key = lang + '|' + text;
                 const again = wdKey !== key; wdKey = key;
                 done(again ? 'restart' : 'error');
-            }, 7000);
+            }, START_WATCH_MS);
             h.onend = (r) => done(r);
             if (h.started) begin();
-            if (h.ended) done(h.ended); else if (fresh) synth.speak(h.u);
+            if (h.ended) done(h.ended); else if (fresh) speakSafe(h.u, () => !settled);
         });
     }
 
@@ -888,8 +922,24 @@
         return t != null ? { text: t, lang } : { text: doc.paras[p].s[s], lang: doc.lang };
     }
 
+    // Buffer de partida: com a leitura ou a escuta em outro idioma, espera (no máximo 4 s) a tradução das 3 primeiras frases, pedidas em paralelo,
+    // antes de falar; assim o texto que aparece e a voz já saem juntos e a frase seguinte já está pronta. Com o tradutor do Chrome (cerca de
+    // 150 ms por frase) a espera é imperceptível; sem tradutor ou com erro, segue sem esperar.
+    async function primeBuffer(token) {
+        if (!doc || (state.audioLang === doc.lang && state.readLang === doc.lang)) return;
+        const c = tts.cursor; if (!c || c.p >= doc.paras.length) return;
+        const alvo = [[c.p, c.s]];
+        let q = c.p, k = c.s;
+        for (let i = 0; i < 2; i++) { k++; if (k >= doc.paras[q].s.length) { q++; k = 0; if (q >= doc.paras.length) break; } alvo.push([q, k]); }
+        if (alvo.every(([p, s]) => sentenceTr(p, s) != null)) return;
+        setStatus(true);
+        await Promise.race([Promise.all(alvo.map(([p, s]) => trSentence(p, s))), new Promise((r) => setTimeout(r, 4000))]);
+    }
+
     async function runTts(token) {
         let errors = 0, resume = null;
+        await primeBuffer(token);
+        if (token !== tts.token) return;
         while (token === tts.token && doc) {
             const c = tts.cursor;
             if (c.p >= doc.paras.length) break;
@@ -901,10 +951,7 @@
             anchor = c.p;
             if (!/\p{L}|\p{N}/u.test(piece.text)) { tts.cursor = { p: c.p, s: c.s + 1 }; continue; }
             if (c.s === 0 || c.s === doc.paras[c.p].s.length - 1) pump();     // mantém a tradução à frente da voz
-            if (state.audioLang !== doc.lang) {                                  // já traduz a próxima frase enquanto esta toca
-                const nx = c.s + 1 < doc.paras[c.p].s.length ? [c.p, c.s + 1] : (c.p + 1 < doc.paras.length ? [c.p + 1, 0] : null);
-                if (nx) trSentence(nx[0], nx[1]);
-            }
+            prefetchSentences(c.p, c.s, 4);                                      // já traduz as próximas frases enquanto esta toca
             const tStart = performance.now();
             let off = 0;                                                         // trocou velocidade/voz no meio da frase: continua da palavra falada
             if (resume && resume.p === c.p && resume.s === c.s && resume.text === piece.text) { off = piece.text.lastIndexOf(' ', Math.max(0, resume.ci - 1)) + 1; }
@@ -927,7 +974,7 @@
 
     function startTts(p, s) {
         if (!synth || !doc) return;
-        tts.pre = null; synth.cancel();
+        tts.pre = null; cancelSpeech();
         tts.token++;
         emit('stop');
         tts.restart = false;
@@ -936,6 +983,7 @@
             if (c && c.p < doc.paras.length) { p = c.p; s = c.s; } else { p = firstVisible(); s = 0; }
         }
         tts.cursor = { p, s: s || 0 };
+        prefetchSentences(p, (s || 0) - 1, 5);                                  // a 1ª e as seguintes já saem traduzidas juntas, em paralelo
         tts.playing = true;
         postParent({ type: 'tts-state', isPlaying: true });
         emit('playstate', { playing: true });
@@ -973,11 +1021,11 @@
     function stopTts() {
         tts.token++;
         emit('stop');
-        tts.pre = null; if (synth) synth.cancel();
+        tts.pre = null; if (synth) cancelSpeech();
         if (tts.playing) { tts.playing = false; postParent({ type: 'tts-state', isPlaying: false }); emit('playstate', { playing: false }); }
         if (tts.mark) { markSpan(false); moveBand(null); tts.word = -1; markSpan(true); }
     }
-    function restartCurrent() { if (tts.playing && synth) { tts.restart = true; tts.pre = null; synth.cancel(); emit('restartspeech'); } }
+    function restartCurrent() { if (tts.playing && synth) { tts.restart = true; tts.pre = null; cancelSpeech(); emit('restartspeech'); } }
 
     /* ------------------------------------------------------------------ barra inferior do leitor: páginas e avanço */
     let cw = [], totalW = 0, hudTimer = null;
@@ -1322,15 +1370,15 @@
             if (tts.playing) stopTts();
             if (this.neural && this.neural.active(lang)) { this.neural.stop(); this.neural.speak(text, lang, Math.min(1, state.rate), null); return; }
             if (!synth) return;
-            synth.cancel();
+            if (synth.speaking !== false || synth.pending !== false) cancelSpeech();   // pronúncia avulsa: motor que informa e está parado não precisa cancelar (nem esperar)
             const u = new SpeechSynthesisUtterance(text);
             u.lang = LANG_TAG[lang]; u.rate = Math.min(1, state.rate);
             const v = pickVoice(lang); if (v) { u.voice = v; u.lang = v.lang; }
-            synth.speak(u);
+            speakSafe(u);
         },
         needBoth(on) { wantBoth = !!on; if (wantBoth) pump(); else setStatus(); },
         setRate(v) { v = Number(v); if (v > 0 && v !== state.rate) { state.rate = v; restartCurrent(); } },
-        setMark, setWordAt, stepSentence, state, on, emit, importers, $, translateText, pickVoice, startTts, stopTts, paraEl, firstVisible, postParent, trSentence, other, langName, nf, tx, LANG_TAG,
+        setMark, setWordAt, stepSentence, sentenceTr, state, on, emit, importers, $, translateText, pickVoice, startTts, stopTts, paraEl, firstVisible, postParent, trSentence, other, langName, nf, tx, LANG_TAG,
         get doc() { return doc; }, tts,
         db: { get: dbGet, put: dbPut, all: dbAll, del: dbDel },
         renderDocs, setStatus, ensureTr, flush, looksVerse, setMode, MODES, repaintAll, importFile, saveMeta, openDoc, delRange: dbDelRange, addText: (title, text) => importFile(new File([text], (title || 'texto') + '.txt', { type: 'text/plain' }))

@@ -384,6 +384,7 @@ $test = @'
       ok('J4 a próxima frase aparece esmaecida e não há anterior na primeira', idoc().querySelector('.lg-next').textContent.indexOf(jP0[1].slice(0, 20)) === 0 && idoc().querySelector('.lg-prev').hidden === true);
       idoc().querySelectorAll('.lg-bar .lg-b')[2].click();            // ⏭
       var movedNext = await until(function () { return jLM() === jP0[1]; }, 3000);
+      await until(function () { return D().tts.playing === true && D().tts.mark && D().tts.mark.s === 1; }, 5000);      // a voz espera o buffer de tradução (alguns ms) antes de marcar e falar
       ok('J5 próxima frase leva a legenda e a narração para a frase 2', movedNext && D().tts.playing === true && D().tts.mark && D().tts.mark.s === 1, jLM());
       ok('J6 a frase anterior passa a aparecer', idoc().querySelector('.lg-prev').hidden === false && idoc().querySelector('.lg-prev').textContent.indexOf(jP0[0].slice(0, 20)) === 0);
       D().emit('wordpos', { ci: 0, len: 5, text: jP0[1] });
@@ -502,7 +503,7 @@ $test = @'
       ok('L10 começar a semana 3 traz o livro de domínio público para a biblioteca e inicia o plano', !!rm && rm.title === 'Epictetus — The Enchiridion' && rm.lang === 'en' && idoc().getElementById('lb-week-title').textContent === 'Epictetus — The Enchiridion' && JSON.parse(W().localStorage.getItem('dd-ingles-semana')).slug === 'epicteto-enchiridion' && !!rinfo && rinfo.words > 7500 && rinfo.words < 9000 && /Dia 1 de 7/.test(idoc().getElementById('lb-week-day').textContent), rinfo && (rinfo.words + ' palavras'));
       ok('L11 durante o plano a estante do roteiro continua ABERTA e à vista, marca a semana atual como em andamento, e não oferece começar OUTRO plano (só o botão Ler agora, nos 9 livros)', !!idoc().querySelector('details#lb-rot') && idoc().querySelector('details#lb-rot').open === true && /em andamento/.test(idoc().querySelector('.lb-rot-item[data-slug="epicteto-enchiridion"]').textContent) && idoc().querySelectorAll('#lb-rot button').length === 9 && idoc().querySelectorAll('#lb-rot button[id^="lb-rot-open-"]').length === 9);
       idoc().getElementById('lb-rot-open-1').click();
-      await until(function () { return D().doc && /White Nights/.test(D().doc.title) && idoc().getElementById('lb-reader').hidden === false; }, 30000); await wait(500);
+      await until(function () { return D().doc && /White Nights/.test(D().doc.title) && idoc().getElementById('lb-reader').hidden === false; }, 30000); await wait(2500);
       var laAberto = !!D().doc && /White Nights/.test(D().doc.title) && idoc().getElementById('lb-reader').hidden === false;
       D().$('lb-back').click(); await wait(600);
       ok('LA1 LIVRE ACESSO: com um plano em andamento (Epicteto), "Ler agora" abre OUTRO livro (Noites Brancas) na hora, ele entra na biblioteca, e o plano da semana continua o mesmo', laAberto && /Epictetus|Enchiridion/.test((idoc().getElementById('lb-week-title') || { textContent: '' }).textContent), (idoc().getElementById('lb-week-title') || { textContent: 'sem plano' }).textContent);      rm.pos = rinfo.n - 1; await D().db.put('meta', rm); await W().__ddWeek.render();
@@ -514,7 +515,8 @@ $test = @'
       await until(function () { return idoc().getElementById('lb-rot-1'); }, 5000);
       ok('L13 depois de ler, a semana 3 aparece como lida e as outras 8 continuam disponíveis', /lido/.test(idoc().querySelector('.lb-rot-item[data-slug="epicteto-enchiridion"] .lb-rot-done').textContent) && !idoc().getElementById('lb-rot-3') && idoc().querySelectorAll('#lb-rot button.lb-primary').length === 9 && [1, 2, 4, 5, 6, 7, 8, 9].every(function (n) { return !!idoc().getElementById('lb-rot-' + n); }) && !!idoc().getElementById('lb-rot-open-3') && !!idoc().getElementById('lb-rot-again-3'));
       idoc().getElementById('lb-rot-open-5').click();
-      await until(function () { return D().doc && /Plato/.test(D().doc.title) && idoc().getElementById('lb-reader').hidden === false; }, 30000); await wait(1500);
+      await until(function () { return D().doc && /Plato/.test(D().doc.title) && idoc().getElementById('lb-reader').hidden === false; }, 30000); await wait(2500);
+      await until(function () { return D().doc && D().doc.x && D().doc.x.trCat; }, 20000);
       var laPlato = D().doc, laCat = !!(laPlato && laPlato.x && laPlato.x.trCat) && !!laPlato.tr[1] && !/^\[pt\]/.test(laPlato.tr[1][0]);
       D().$('lb-back').click(); await wait(600);
       ok('LA2 LIVRE ACESSO sem plano: "Ler agora" abre o livro (Platão) sem criar plano nenhum (o botão de começar a semana continua à parte) e o livro já abre com a tradução pronta do catálogo, no lugar da automática', !!laPlato && !idoc().getElementById('lb-week-title') && !!idoc().getElementById('lb-rot-5') && laCat, 'trCat=' + !!(laPlato && laPlato.x && laPlato.x.trCat));      var rrow = idoc().querySelector('.lb-rot-item[data-slug="epicteto-enchiridion"]'), rover = [];
