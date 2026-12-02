@@ -164,6 +164,15 @@ __COMUM__
         D.state.readLang = 'pt'; try { D.setStatus && D.setStatus(); } catch (e) {} await wait(400); st = (document.getElementById('lb-status') || {}).textContent || '';
         ok('H9 sem Tradutor no aparelho: o texto aparece no idioma original e a tela diz com clareza que este navegador não traduz', /(Sem tradutor|No translator)/i.test(st) && document.querySelectorAll('#lb-text .lb-s').length >= 4 && window.__ERROS.length === 0, 'status="' + st + '"');
       } else info('H9 tradutor presente neste perfil', 'status="' + st + '"');
+      if (!P.tradutor) {
+        // o livro REAL do catálogo (Epicteto) abre em português mesmo sem Tradutor no aparelho: a tradução pronta vem do catálogo
+        var xhr = function (u) { return new Promise(function (res) { var r = new XMLHttpRequest(); r.open('GET', u); r.onload = function () { res(r.responseText); }; r.onerror = function () { res(''); }; r.send(); }); };
+        var txtE = await xhr('assets/livros/epicteto-enchiridion.txt');
+        await D.addText('Epictetus — The Enchiridion', txtE); await until(function () { return D.doc && D.doc.title === 'Epictetus — The Enchiridion'; }, 30000);
+        D.doc.x = Object.assign({}, D.doc.x, { roteiro: 'epicteto-enchiridion' }); D.saveMeta(); D.state.readLang = 'pt'; D.emit('open', D.doc);
+        var veio = await until(function () { return D.doc.x && D.doc.x.trCat; }, 15000); await wait(500);
+        ok('H11 SEM Tradutor no aparelho, o livro real do catálogo (Epicteto) abre em português: a tradução pronta entra, o texto mostrado é a tradução e a tela declara que é automática e em revisão', veio && /impedimento para o corpo/.test(document.getElementById('lb-text').textContent) && !/Disease is an impediment/.test(document.getElementById('lb-text').textContent) && !document.getElementById('lb-cat-nota').hidden && /revisão/.test(document.getElementById('lb-cat-nota').textContent) && window.__ERROS.length === 0, 'trCat=' + (D.doc.x && D.doc.x.trCat));
+      }
       ok('H10 nenhum erro de script ao longo de toda a verificação', window.__ERROS.length === 0, window.__ERROS.join(' ; '));
     } catch (e) { fails++; out.push('FAIL ' + P.nome + ' | exceção: ' + e + ' ' + (e && e.stack ? e.stack.split('\n')[1] : '')); }
     out.push('RESULTADO: ' + (fails ? fails + ' falha(s)' : 'tudo certo')); live(); clearInterval(hb);

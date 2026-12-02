@@ -1,6 +1,15 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-02 · Primeira tradução do catálogo: Epicteto, Enchiridion
+
+- **Pedido do autor:** começar pelo menor livro ("pode ser o menor"). **Feito pelo Chrome do computador do autor**, com o botão publicado: o livro foi trazido para a Biblioteca (como o roteiro faria, semana 3), **Traduzir tudo** (Tradutor do Chrome, en→pt, 124 parágrafos em 18 s) e **Exportar tradução para o catálogo**. O arquivo está em `site/assets/livros/epicteto-enchiridion.pt.json` (v1, 124 parágrafos, 377 frases, nenhuma vazia, 44,6 KB).
+- **Qualidade (amostra de 4 frases lidas):** boa, com defeitos típicos de máquina (ex.: "E assim prossiga" com maiúscula depois do ponto e vírgula); 13 frases ficaram iguais ao original (nomes e termos). **Origem declarada na tela e no arquivo: "Tradução automática do Chrome (computador), ainda não revisada pelo autor".** Falta a **revisão do autor (Q8)**; depois dela, trocar a `origem` do arquivo.
+- **Teste novo:** CT7 confere **cada** arquivo `*.pt.json` real do catálogo contra o texto do livro (mesmo número de parágrafos e de frases, nenhuma frase vazia, chave certa, origem declarada); estragar o arquivo faz o teste falhar. Na bateria de aparelhos, **H11**: nos 5 perfis sem Tradutor (celular em pé, pequeno, deitado, tablet, TV, e-reader) o Epicteto real abre em português a partir do catálogo.
+- **Testes:** `test_ingles_modulos.ps1` 279 → **280**; `test_dispositivos.ps1` 139 → **145**.
+- **Efeito colateral no navegador do autor:** o livro *Epictetus — The Enchiridion* agora está na Biblioteca dele (traduzido). O download deixou `3781ba88-….tmp` na pasta Downloads (o Chrome não renomeou o arquivo; o conteúdo é o JSON completo e já foi copiado para o repositório); pode apagar.
+- **Próximos livros, do menor para o maior:** Sêneca (Brevidade da Vida, ~10,6 mil palavras), Thoreau (9,4 mil), Emerson (10,1 mil), Platão (11,3 mil), Sêneca (Paz de Espírito, 13,3 mil), Noites Brancas (20,2 mil; **já está todo traduzido** na Biblioteca do autor), Tolstói (25,8 mil), Stevenson (25,6 mil) e as primeiras histórias (`degrau0-<n>`).
+
 ## 2026-12-02 · Traduções prontas no catálogo (opção A) e botão da leitura limpa
 
 - **Decisões do autor ("1 ok, 2 a, 3 ok pode"):** publicar a leitura limpa e o conserto de layout (publicado: deploy do commit `b217704` conferido no site); para a **tradução no celular, opção A** (traduções prontas dos livros da Biblioteca dentro do site); criar o **botão** da preferência da leitura limpa.

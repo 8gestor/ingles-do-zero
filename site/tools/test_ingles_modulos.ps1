@@ -21,6 +21,10 @@ robocopy $repo $tmp /E /XD .git .github /NFL /NDL /NJH /NJS /NP | Out-Null
 [IO.File]::WriteAllText((Join-Path $tmp 'assets\livros\teste-catalogo.pt.json'), '{"v":1,"chave":"teste-catalogo","de":"en","para":"pt","origem":"Tradução de teste","paras":[["Primeira frase aqui hoje.","Segunda frase aqui hoje."],["Terceira frase aqui hoje."]]}', (New-Object System.Text.UTF8Encoding($false)))
 [IO.File]::WriteAllText((Join-Path $tmp 'assets\livros\teste-torto.pt.json'), '{"v":1,"chave":"teste-torto","de":"en","para":"pt","paras":[["Só uma frase."],["Terceira frase aqui hoje."]]}', (New-Object System.Text.UTF8Encoding($false)))
 
+# arquivos de tradução REAIS do catálogo (os "teste-*" são só do teste): cada um é conferido contra o texto do livro (CT7)
+$catReais = @(Get-ChildItem (Join-Path $tmp 'assets\livros') -Filter '*.pt.json' | Where-Object { $_.Name -notlike 'teste-*' } | ForEach-Object { $_.Name.Replace('.pt.json', '') })
+$catJson = ConvertTo-Json -InputObject @($catReais) -Compress
+
 $test = @'
 <script>
 (function () {
@@ -1325,6 +1329,18 @@ $test = @'
       ok('CT6 o botão de exportar só aparece onde faz sentido: some quando a tradução ainda está incompleta e nunca aparece em texto do próprio aluno (sem chave de catálogo)', ctSemTudo && idoc().getElementById('lb-export-tr').hidden === true);
       D().$('lb-back').click(); await wait(300);
       post({ type: 'readlang', value: 'en' }); post({ type: 'audiolang', value: 'en' }); await wait(300);
+      // CT7: cada arquivo de tradução REAL do catálogo (assets/livros/*.pt.json) casa com o texto do livro: mesmo número de parágrafos e de frases, nenhuma frase vazia
+      var ct7 = [], ct7Lista = __CAT_REAIS__;
+      for (var ci7 = 0; ci7 < ct7Lista.length; ci7++) {
+        var chv = ct7Lista[ci7], txt7 = await new Promise(function (res) { var r = new XMLHttpRequest(); r.open('GET', 'assets/livros/' + chv + '.txt'); r.onload = function () { res(r.responseText); }; r.onerror = function () { res(''); }; r.send(); });
+        var arq7 = await new Promise(function (res) { var r = new XMLHttpRequest(); r.open('GET', 'assets/livros/' + chv + '.pt.json'); r.onload = function () { try { res(JSON.parse(r.responseText)); } catch (e) { res(null); } }; r.onerror = function () { res(null); }; r.send(); });
+        if (!txt7 || !arq7) { ct7.push(chv + ': arquivo ou texto não lido'); continue; }
+        await D().addText('Confere ' + chv, txt7); await until(function () { return D().doc && D().doc.title === 'Confere ' + chv; }, 30000); await wait(300);
+        var okAl = D().catalogo.alinhado(arq7, D().doc), vazias7 = 0; (arq7.paras || []).forEach(function (a) { (a || []).forEach(function (s) { if (!String(s).trim()) vazias7++; }); });
+        if (!okAl || vazias7 || arq7.chave !== chv || !arq7.origem) ct7.push(chv + ': ' + (okAl ? '' : 'não casa com o texto ') + (vazias7 ? vazias7 + ' frase(s) vazia(s) ' : '') + (arq7.chave !== chv ? 'chave diferente ' : '') + (!arq7.origem ? 'sem origem declarada' : ''));
+        D().$('lb-back').click(); await wait(300);
+      }
+      ok('CT7 cada arquivo de tradução REAL do catálogo (' + (ct7Lista.length ? ct7Lista.join(', ') : 'nenhum ainda') + ') casa com o texto do livro (mesmo número de parágrafos e de frases), não tem frase vazia, traz a chave certa e a origem declarada', ct7.length === 0, ct7.join(' | ') || (ct7Lista.length + ' arquivo(s) conferido(s)'));
       // (este bloco roda por último de propósito: ele usa uma voz falsa que nunca termina, o que distorce a estimativa de velocidade da voz que o app aprende; nos testes seguintes isso atrapalhava)
       await D().addText('Limpo teste', 'First sentence here today. Second sentence here today.\n\nThird sentence here today. Fourth sentence here today.');
       await until(function () { return D().doc && D().doc.title === 'Limpo teste'; }, 20000);
@@ -1386,6 +1402,7 @@ $test = @'
 '@
 
 $html = [IO.File]::ReadAllText("$tmp\index.html", $enc)
+$test = $test.Replace('__CAT_REAIS__', $catJson)
 $html = $html -replace '(?i)</body>', ($test + '</body>')
 $testFile = "$tmp\__test.html"
 [IO.File]::WriteAllText($testFile, $html, $enc)
