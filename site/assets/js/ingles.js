@@ -57,7 +57,7 @@
             errRead: 'Não consegui ler este arquivo: ', errType: 'Formato não suportado. Envie um PDF ou .txt.',
             errPdfjs: 'O leitor de PDF não carregou. Recarregue a página.',
             stIdle: '', stNeedEngine: 'Aguardando o modelo de tradução (veja o aviso acima).', stTranslating: 'Traduzindo…',
-            stNoTranslator: 'Sem tradutor neste navegador: o texto aparece só no idioma original.',
+            stNoTranslator: 'Sem tradutor neste navegador: o texto aparece só no idioma original.', limpoDica: 'Toque na tela para voltar os controles.',
             stError: 'A tradução falhou:', search: 'Buscar na biblioteca', sortRecent: 'Organizar: por uso recente', sortTitle: 'Organizar: por título', sortProgress: 'Organizar: por progresso', sortAdded: 'Organizar: por data de envio', gContinue: 'CONTINUAR LENDO', gNew: 'NOVOS', gDone: 'CONCLUÍDOS', gAll: 'DOCUMENTOS', read: 'lido', resume: 'Continuar', rename: 'Renomear', renamePrompt: 'Novo nome do documento:', storage: 'Espaço usado pela biblioteca neste navegador:', noMatch: 'Nenhum documento encontrado.', hVoice: 'VOZ DA NARRAÇÃO', vHint: 'Esta voz é a padrão do navegador e soa mais robótica. Vozes neurais gratuitas e bem mais naturais (marcadas com ★ Natural) existem no Microsoft Edge: abra esta página nele. Também dá para escolher outra voz no painel Aa.', bnDownload: 'Para ler ou ouvir neste idioma, o navegador precisa baixar o modelo de tradução (uma vez só). Toque no botão e aguarde.', bnRetry: 'Tentar de novo', stDone: 'Documento todo traduzido.', stPartial: 'traduzido', stWait: 'Traduzindo a próxima frase…',
             langPt: 'Português', langEn: 'Inglês', noStorage: 'Armazenamento do navegador indisponível: o documento vale só nesta sessão.'
         },
@@ -83,7 +83,7 @@
             errRead: 'Could not read this file: ', errType: 'Unsupported format. Upload a PDF or .txt.',
             errPdfjs: 'The PDF reader did not load. Reload the page.',
             stIdle: '', stNeedEngine: 'Waiting for the translation model (see the notice above).', stTranslating: 'Translating…',
-            stNoTranslator: 'No translator in this browser: text shows only in the original language.',
+            stNoTranslator: 'No translator in this browser: text shows only in the original language.', limpoDica: 'Tap the screen to bring the controls back.',
             stError: 'Translation failed:', search: 'Search the library', sortRecent: 'Sort: recently used', sortTitle: 'Sort: by title', sortProgress: 'Sort: by progress', sortAdded: 'Sort: by upload date', gContinue: 'KEEP READING', gNew: 'NEW', gDone: 'FINISHED', gAll: 'DOCUMENTS', read: 'read', resume: 'Resume', rename: 'Rename', renamePrompt: 'New document name:', storage: 'Space used by the library in this browser:', noMatch: 'No documents found.', hVoice: 'NARRATION VOICE', vHint: 'This is the browser default voice and sounds more robotic. Free neural voices that sound far more natural (marked ★ Natural) are available in Microsoft Edge: open this page there. You can also pick another voice in the Aa panel.', bnDownload: 'To read or listen in this language, the browser must download the translation model (one time only). Tap the button and wait.', bnRetry: 'Try again', stDone: 'Whole document translated.', stPartial: 'translated', stWait: 'Translating the next sentence…',
             langPt: 'Portuguese', langEn: 'English', noStorage: 'Browser storage unavailable: the document only lasts for this session.'
         }

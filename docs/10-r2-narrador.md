@@ -255,3 +255,11 @@ Cada etapa termina com **testes verdes, documentação atualizada e CHANGELOG**,
 
 **Diferença deliberada (única):** no app de hoje o aviso `sentence` dispara a síntese das próximas frases **antes** de a frase atual ser pedida, então a frase de agora esperava atrás das seguintes na fila (a primeira frase demorava mais). No Narrador novo a frase atual é pedida primeiro (NR25). Não muda o que é falado nem a ordem das falas (a prova de paridade da R2.4 compara falas, não a ordem interna da síntese).
 **Ainda não provado (R2.4):** que o motor real (`piper-tts-web.js`) funciona ligado a este adaptador; o teste usa um Piper simulado, como o desenho prevê.
+
+---
+
+## 14. Leitura limpa e bateria de aparelhos (2026-12-02)
+
+**Leitura limpa** (`leitor/limpo.js` no app novo; `ingles-limpo.js` no app de hoje): nos aparelhos **sem mouse** (celular, tablet, e-reader, TV), durante a narração, os painéis saem da tela e ficam o texto, a marcação e a narração; o **toque** traz os controles de volta (e **não** pula a narração: o clique é engolido na captura). 3,5 s sem tocar para sumir; 4,5 s depois do último toque para sumir de novo; parada a narração, tudo fica à vista; qualquer tecla também traz de volta. Preferência `dd-ingles-limpo`: `auto` (padrão), `on`, `off`. No computador (hover + ponteiro fino) nada muda. O teleprompter, que já é tela limpa, fica de fora.
+**Bateria de aparelhos** (`site/tools/test_dispositivos.ps1`): 7 perfis (celular em pé e pequeno, celular deitado, tablet, computador, TV, e-reader sem voz/tradutor/`matchMedia`) × os dois apps, 139 verificações. Pegou rolagem lateral real da barra de estudo do app de hoje a 360 px (corrigida em `ingles.css`). É simulação no Chrome sem tela, **não** substitui aparelho real.
+**Tradução no celular:** o Tradutor do Chrome de computador (138+) não existe no navegador do celular; backup e nuvem não levam as traduções (nem o texto dos livros). Fica pendente a decisão do autor entre traduções prontas no catálogo, serviço online opcional ou pacote de traduções exportado do computador (ver CHANGELOG de 2026-12-02).

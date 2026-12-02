@@ -8,7 +8,7 @@
  * toque numa frase para ouvir dali. As atividades do trecho (Nota, Comentar, Falar, Escrever) aparecem na barra, ainda desligadas: são
  * as próximas telas (folha que sobe, aprovadas na proposta visual).
  */
-App.define('tela-leitor', ['eventos', 'armazem', 'config', 'rotas', 'registro', 'vozes', 'tradutor', 'fonte', 'pagina', 'marcacao', 'alinhar', 'explorar', 'posicao', 'narrador', 'voz-navegador', 'voz-neural', 'notas', 'regras', 'folha'], function (d) {
+App.define('tela-leitor', ['eventos', 'armazem', 'config', 'rotas', 'registro', 'vozes', 'tradutor', 'fonte', 'pagina', 'marcacao', 'alinhar', 'explorar', 'posicao', 'narrador', 'voz-navegador', 'voz-neural', 'notas', 'regras', 'folha', 'limpo'], function (d) {
     'use strict';
     const ev = d.eventos, armazem = d.armazem, config = d.config, rotas = d.rotas, registro = d.registro;
     const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -119,6 +119,8 @@ App.define('tela-leitor', ['eventos', 'armazem', 'config', 'rotas', 'registro', 
         const narrador = d.narrador.criar({ voz });
         const fonte = d.fonte.doDocumento({ doc, tradutor, idiomaAudio: audio, aoOcupado: () => atualizaEstado(true), primeiraVisivel: () => pagina.primeiraVisivel() });
         narrador.abrir(fonte);
+        /* leitura limpa (aparelhos sem mouse): na narração só o texto; o toque traz os controles de volta */
+        const limpo = d.limpo.criar({ pref: () => armazem.ls.getRaw('dd-ingles-limpo', 'auto'), tocando: () => narrador.estado().tocando, ocupado: () => folha.aberta(), dica: 'Toque na tela para voltar os controles.' });
         const explorar = d.explorar.criar({ host: texto, envoltorio: wrap, doc: () => doc, lerIdioma, pagina, marcacao: marc, narrador, tradutor, alinhar, eventos: ev });
 
         /* ---- comportamento ---- */
@@ -153,7 +155,7 @@ App.define('tela-leitor', ['eventos', 'armazem', 'config', 'rotas', 'registro', 
             const manter = doc.pos || 0; repintar(); tradutor.bombear(); aplicarIdiomas(); posicao.assentar(manter);
         }
         ouvintes.push(ev.on('config-mudou', (e) => { if (e && (e.chave === 'readLang' || e.chave === 'audioLang')) mudou(); else if (e && e.chave === 'rate') { aplicarIdiomas(); if (narrador.estado().tocando) narrador.reiniciar(); } }));
-        ouvintes.push(ev.on('narracao-estado', (e) => { play.textContent = e.tocando ? '⏸ Pausar' : '▶ Ouvir'; play.setAttribute('aria-pressed', String(!!e.tocando)); }));
+        ouvintes.push(ev.on('narracao-estado', (e) => { play.textContent = e.tocando ? '⏸ Pausar' : '▶ Ouvir'; play.setAttribute('aria-pressed', String(!!e.tocando)); if (e.tocando) limpo.armar(); else limpo.parar(); }));
         ouvintes.push(ev.on('narracao-frase', (e) => { if (e.texto != null) { doc.pos = e.p; ultima = null; agendar(); } if (neural.ativa(audio())) { /* a próxima frase já sintetiza à frente */ } }));
         ouvintes.push(ev.on('frase-ouvida', (e) => { doc.heard = (doc.heard || 0) + ((e && e.palavras) || 0); agendar(); }));
         marc.ligar(ev).forEach((f) => ouvintes.push(f)); explorar.ligar(ev).forEach((f) => ouvintes.push(f));
@@ -174,7 +176,7 @@ App.define('tela-leitor', ['eventos', 'armazem', 'config', 'rotas', 'registro', 
         sessao = {
             id,
             fechar() {
-                salvar(); desligarPos(); folha.destruir(); el.classList.remove('lei-larga'); document.removeEventListener('keydown', teclas); ouvintes.forEach((f) => { try { f(); } catch (e) { /* já solto */ } });
+                salvar(); desligarPos(); limpo.destruir(); folha.destruir(); el.classList.remove('lei-larga'); document.removeEventListener('keydown', teclas); ouvintes.forEach((f) => { try { f(); } catch (e) { /* já solto */ } });
                 narrador.fechar(); registro.pararRelogio(); ev.emit('livro-fechado', { id: doc.id, titulo: doc.title });
             },
             api: { narrador, marcacao: marc, explorar, tradutor, pagina, posicao, doc, voz }
