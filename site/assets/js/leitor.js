@@ -59,7 +59,7 @@ function syncAll() {
 
 /* ---------- interface do leitor ---------- */
 function refreshControls() {
-    document.body.className = settings.theme + '-mode';
+    document.body.className = settings.theme + '-mode' + (document.body.classList.contains('imersivo') ? ' imersivo' : '');     // trocar opção no teleprompter não traz a casca de volta
     document.documentElement.dataset.face = settings.face;     // o menu lateral acompanha a fonte do texto
     document.getElementById('speed-select').value = String(SPEEDS.reduce((a, b) => (Math.abs(b - settings.rate) < Math.abs(a - settings.rate) ? b : a)));
     document.documentElement.lang = settings.readLang === 'en' ? 'en' : 'pt-BR';
@@ -96,6 +96,41 @@ function setVoice(lang, name) {
     sendMsg('voice', { lang: lang, name: name });
 }
 
+// Amostra de cada voz. Enquanto toca, conta os avisos de palavra: é o que diz se a marcação acompanha a fala palavra a palavra ou só por estimativa.
+const SAMPLES = { pt: 'A velha cidade dormia, e fazia muito frio naquela noite.', en: 'The old city slept, and it was very cold that night.' };
+const BOUND_KEY = 'dd-vozes-palavra';
+function marcaPalavra() { try { return JSON.parse(localStorage.getItem(BOUND_KEY) || '{}'); } catch (e) { return {}; } }
+let sampleRun = 0;
+function playSample(lang) {
+    if (!('speechSynthesis' in window)) return;
+    const synth = speechSynthesis, sel = document.getElementById('voice-' + lang), note = document.getElementById('voice-note');
+    const name = sel.value || (sel.options[1] && sel.options[1].value);          // "Automática": a primeira da lista, a mesma que a narração escolhe
+    const v = synth.getVoices().find((x) => x.name === name);
+    const en = settings.readLang === 'en', run = ++sampleRun;
+    if (!v) { note.textContent = en ? 'No voice available for this language.' : 'Não há voz disponível para este idioma.'; return; }
+    if (document.getElementById('btn-tts').classList.contains('active')) sendMsg('tts-toggle');      // para a narração antes da amostra
+    synth.cancel();
+    note.textContent = (en ? 'Playing: ' : 'Tocando: ') + v.name;
+    setTimeout(() => {                                                             // o Chrome engole a fala pedida colada no cancelamento
+        if (run !== sampleRun) return;
+        const u = new SpeechSynthesisUtterance(SAMPLES[lang]);
+        u.voice = v; u.lang = v.lang; u.rate = settings.rate;
+        let words = 0;
+        u.onboundary = (e) => { if (!e.name || e.name === 'word') words++; };
+        u.onerror = () => { if (run === sampleRun) note.textContent = en ? 'The sample did not play.' : 'A amostra não tocou.'; };
+        u.onend = () => {
+            if (run !== sampleRun) return;
+            const all = marcaPalavra(); all[v.name] = words >= 3;
+            try { localStorage.setItem(BOUND_KEY, JSON.stringify(all)); } catch (e) { /* sem storage */ }
+            const keep = sel.value; populateVoices(); sel.value = keep;
+            note.textContent = v.name + (words >= 3
+                ? (en ? ': highlights word by word.' : ': marca palavra a palavra.')
+                : (en ? ': highlighting is estimated (this voice does not report words).' : ': marcação estimada (esta voz não avisa as palavras).'));
+        };
+        synth.speak(u);
+    }, 150);
+}
+
 // Preenche os seletores de voz com o que o navegador oferece (a lista chega de forma assíncrona).
 function populateVoices() {
     if (!('speechSynthesis' in window)) return;
@@ -110,7 +145,8 @@ function populateVoices() {
         const rank = (v) => (/natural|neural/i.test(v.name) ? 10 : 0) + (/online/i.test(v.name) ? 2 : 0) + (v.lang.replace('_', '-').toLowerCase() === (lang === 'pt' ? 'pt-br' : 'en-us') ? 4 : 0) + (/google/i.test(v.name) ? 1 : 0) + (v.localService ? 0.5 : 0);
         all.filter((v) => v.lang.toLowerCase().indexOf(lang) === 0).sort((a, b) => rank(b) - rank(a)).forEach((v) => {
             const o = document.createElement('option');
-            o.value = v.name; o.textContent = (/natural|neural/i.test(v.name) ? '★ ' : '') + v.name.replace(/^Microsoft /, '').replace(/ - .*$/, '') + ' (' + v.lang + ')';
+            o.value = v.name; o.textContent = (/natural|neural/i.test(v.name) ? '★ ' : '') + v.name.replace(/^Microsoft /, '').replace(/ - .*$/, '') + ' (' + v.lang + ')' +
+                (marcaPalavra()[v.name] ? (enUi ? ' · word by word' : ' · palavra a palavra') : '');
             sel.appendChild(o);
         });
         sel.value = settings.voices[lang] || '';
@@ -311,7 +347,7 @@ function toggleSidebar() {
 window.addEventListener('message', (e) => {
     if (e.data && e.data.type === 'dd-lab-sidebar' && !isMobile()) document.getElementById('sidebar').classList.toggle('collapsed', !!e.data.hide);   // modo foco da Biblioteca
     if (e.data && e.data.type === 'dd-fullscreen') toggleFullScreen();      // F11 apertado dentro da página
-    if (e.data && e.data.type === 'dd-lab-immersive') document.body.classList.toggle('imersivo', !!e.data.on);   // teleprompter: só a legenda na tela
+    if (e.data && e.data.type === 'dd-lab-immersive') { if (e.data.on) closePanels(); document.body.classList.toggle('imersivo', !!e.data.on); }   // teleprompter: só a legenda na tela (painel aberto fecha)
     if (e.data && e.data.type === 'dd-set-option' && (e.data.key === 'readLang' || e.data.key === 'audioLang') && (e.data.value === 'pt' || e.data.value === 'en')) setOption(e.data.key, e.data.value);
     if (e.data && e.data.type === 'dd-lab-hud') { labHud = e.data.hud || null; renderLabHud(); }
     if (e.data && e.data.type === 'legend-swap') {

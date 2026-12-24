@@ -127,8 +127,11 @@
                 <span class="panel-label" data-en="VOICE">VOZ</span>
                 <div class="voice-row">
                     <label for="voice-pt">PT</label><select id="voice-pt" onchange="setVoice('pt', this.value)"></select>
+                    <button type="button" class="opt voice-play" id="voice-play-pt" onclick="playSample('pt')" title="Ouvir amostra (PT)" aria-label="Ouvir amostra (PT)">▶</button>
                     <label for="voice-en">EN</label><select id="voice-en" onchange="setVoice('en', this.value)"></select>
+                    <button type="button" class="opt voice-play" id="voice-play-en" onclick="playSample('en')" title="Ouvir amostra (EN)" aria-label="Ouvir amostra (EN)">▶</button>
                 </div>
+                <p class="voice-note" id="voice-note" aria-live="polite"></p>
             </section>
         </div>
 

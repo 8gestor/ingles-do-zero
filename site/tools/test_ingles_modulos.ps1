@@ -1407,6 +1407,24 @@ $test = @'
       // ==== PROXIMAS ====
       document.querySelectorAll('.chapter-link')[1].click(); await wait(600);
       ok('T4 no Manual (sem documento aberto), o Teleprompter some', $('btn-tele').hidden);
+      // ===================== VZ. seletor de voz: amostra e aviso de palavra a palavra =====================
+      var S = window.speechSynthesis, vzDito = [], vzAvisa = true;
+      var vozes = [{ name: 'Voz Com Aviso', lang: 'pt-BR', localService: true }, { name: 'Voz Muda', lang: 'en-US', localService: false }];
+      Object.defineProperty(S, 'getVoices', { configurable: true, value: function () { return vozes; } });
+      Object.defineProperty(S, 'cancel', { configurable: true, value: function () {} });
+      Object.defineProperty(S, 'speak', { configurable: true, value: function (u) { vzDito.push(u.text); setTimeout(function () { if (vzAvisa) for (var i = 0; i < 5; i++) u.onboundary({ name: 'word' }); u.onend(); }, 30); } });
+      var vzU = window.SpeechSynthesisUtterance; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      localStorage.removeItem('dd-vozes-palavra'); populateVoices();
+      var nota = function () { return document.getElementById('voice-note').textContent; };
+      document.getElementById('voice-play-pt').click(); await until(function () { return /palavra a palavra|word by word/.test(nota()); }, 20000);
+      ok('VZ1 o botão de amostra fala em português e reconhece a voz que avisa cada palavra, com a etiqueta na lista', /cidade/.test(vzDito[0] || '') && /palavra a palavra|word by word/.test(document.getElementById('voice-pt').textContent), nota());
+      vzAvisa = false; document.getElementById('voice-play-en').click(); await until(function () { return /estimada|estimated/.test(nota()); }, 20000);
+      ok('VZ2 voz sem aviso de palavra: diz que a marcação é estimada e não ganha etiqueta', /city/.test(vzDito[1] || '') && /estimada|estimated/.test(nota()) && !/palavra a palavra|word by word/.test(document.getElementById('voice-en').textContent), nota());
+      window.SpeechSynthesisUtterance = vzU;
+      togglePanel('voz-panel'); window.postMessage({ type: 'dd-lab-immersive', on: true }, '*'); await wait(200); setSpeed(1);
+      var vzP = document.getElementById('voz-panel');
+      ok('VZ3 o teleprompter entra com o seletor de voz aberto: o painel fecha, não fica na frente, e trocar uma opção não traz a casca de volta', !vzP.classList.contains('open') && getComputedStyle(vzP).display === 'none' && document.body.classList.contains('imersivo'), vzP.className + ' | ' + document.body.className);
+      window.postMessage({ type: 'dd-lab-immersive', on: false }, '*'); await wait(200);
     } catch (e) { fails++; out.push('FAIL exceção: ' + e + ' ' + (e && e.stack ? e.stack.split('\n')[1] : '')); }
     out.push('RESULTADO: ' + (fails ? fails + ' falha(s)' : 'tudo certo'));
     live();

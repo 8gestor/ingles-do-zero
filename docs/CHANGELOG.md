@@ -1,6 +1,13 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-24 · Seletor de voz com amostra; painel não fica mais na frente do teleprompter
+
+- **Pedido do autor:** um seletor de voz para ver qual se adapta ao seu jeito de aprender; corrigir o seletor ficando na frente do teleprompter.
+- **O quê:** botão ▶ por idioma, aviso se a voz marca palavra a palavra, etiqueta na lista; o painel fecha quando o teleprompter entra e trocar uma opção não traz a casca de volta.
+- **Como conferir:** `test_ingles_modulos.ps1` (VZ1 a VZ3).
+- **Limites:** testado com vozes simuladas; aparelho real não testado.
+
 ## 2026-12-24 · Teleprompter: a linha de baixo marca a palavra falada
 
 - **Pedido do autor:** "sincronize no mesmo nível o teleprompter".
