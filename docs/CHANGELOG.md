@@ -1,6 +1,14 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-24 · A marcação da palavra não volta mais
+
+- **Pedido do autor:** "o acompanhamento de narração e palavras escritas pula palavras pra trás nas transições"; sincronia sem nenhum gap.
+- **Causa:** em cada pausa da voz, o cronômetro de reserva avançava a marcação uma palavra, e o aviso seguinte da voz a puxava de volta.
+- **Correção:** com voz que informa a palavra, a estimativa só entra se o aviso sumir por 1,5 s; a posição nunca recua dentro da frase (texto normal e teleprompter, também na leitura em outro idioma).
+- **Como conferir:** `pwsh tools\test_sincronia.ps1` (20 verificações; antes da correção, 8 falhavam).
+- **Limites:** voz que não informa a palavra continua por estimativa e pode adiantar ou atrasar; testado só com motor de voz falso, não com as vozes reais.
+
 ## 2026-12-24 · Projeto organizado em MCP, skills e agents
 
 - **Pedido do autor:** "organize esse projeto em níveis de mcp, skills e agents".

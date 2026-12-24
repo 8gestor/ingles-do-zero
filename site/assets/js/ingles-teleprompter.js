@@ -333,7 +333,8 @@
 
     /* ------------------------------------------------------------ eventos do núcleo */
     D.on('sentence', (ev) => { cur = { p: ev.p, s: ev.s }; spoken = null; render(); });
-    D.on('piece', (ev) => { exK = -1; if (!cur || cur.p !== ev.p || cur.s !== ev.s) { cur = { p: ev.p, s: ev.s }; render(); } spoken = ev; });
+    D.on('piece', (ev) => { exK = -1; falou = -1; if (!cur || cur.p !== ev.p || cur.s !== ev.s) { cur = { p: ev.p, s: ev.s }; render(); } spoken = ev; });
+    let falou = -1, falouCi = 0;      // palavra marcada e posição da fala no último aviso
     D.on('wordpos', (ev) => {
         if (!active() || !words.length || !spoken || spoken.text !== ev.text) return;
         const text = track.dataset.text || '';
@@ -347,7 +348,9 @@
             while (k < words.length - 1 && words[k].e <= pos) k++;
             kf = k;
         }
-        mark(k, kf); markSub(k);
+        const avancou = ev.ci >= falouCi; falouCi = ev.ci;
+        if (avancou && k < falou) return;                        // a fala só avança: a marcação não volta
+        falou = k; mark(k, kf); markSub(k);
     });
     D.on('stop', labels); D.on('restartspeech', labels);
     D.on('open', () => { cur = null; spoken = null; setTimeout(() => sync(false), 40); });

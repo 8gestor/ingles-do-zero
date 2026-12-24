@@ -714,6 +714,7 @@
     // Velocidade média da fala (caracteres por segundo a 1×): começa num valor típico e se ajusta a cada frase.
     // Medida em caracteres ponderados (pausas de vírgula e ponto contam mais), por idioma e por voz.
     const CPS = { pt: 16, en: 17 };
+    const avisa = {};        // voz (idioma|nome) que já informou a palavra falada: com ela, o cronômetro não adivinha enquanto ela só está pausando
     let wdKey = '';           // frase que a vigia já tentou de novo (não repete sem fim)
     const PAUSE = { ',': 4, ';': 4, ':': 4, '—': 4, '–': 4, '.': 8, '!': 8, '?': 8, '…': 8 };
 
@@ -799,10 +800,10 @@
                     let lo = 0, hi = text.length - 1;
                     while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid + 1] > target) hi = mid; else lo = mid + 1; }
                     if (gotB) {
-                        if (now - lastEv <= Math.max(350, dtAvg * 1.6)) return;    // o evento da voz está em dia: ele manda, a estimativa não corre à frente
+                        if (now - lastEv <= Math.max(1500, dtAvg * 4)) return;     // o evento da voz manda, inclusive nas pausas; a estimativa só entra se ele sumir
                         lo = Math.min(lo, lastCi + Math.max(8, Math.round(gapC * 1.2)));
                         if (lo <= lastCi) return;
-                    }
+                    } else if (avisa[ck] && now - t0 < 1500) return;              // voz que avisa: espera o 1º aviso em vez de chutar
                     onProg(lo, text.length);
                 }, 60);
                 tryAhead();
@@ -812,7 +813,7 @@
                 if (e && e.name && e.name !== 'word') return;
                 const now = performance.now(), ci = (e && e.charIndex) || 0;
                 if (gotB) { dtAvg = dtAvg ? dtAvg * 0.7 + (now - lastEv) * 0.3 : now - lastEv; if (ci > lastCi) gapC = gapC * 0.7 + (ci - lastCi) * 0.3; }
-                gotB = true; lastEv = now; lastCi = Math.max(lastCi, ci);
+                gotB = true; avisa[ck] = true; lastEv = now; lastCi = Math.max(lastCi, ci);
                 if (onProg) onProg(ci, text.length);
             };
             // vigia de partida: o motor engoliu o speak() (ou a voz não carregou): tenta a mesma frase de novo uma vez; se repetir, pula
@@ -864,7 +865,7 @@
         if (r.top < 90 || r.bottom > window.innerHeight - 110) el.scrollIntoView({ block: 'center', behavior: state.mode === 'tele' ? 'auto' : 'smooth' });   // no teleprompter o texto está coberto: rolagem suave só competiria com a animação da legenda
     }
     // charIndex dentro do texto falado -> palavra da frase na tela (mesma posição, ou proporcional se o idioma da tela é outro)
-    function setWordAt(charIndex, len, spokenText, spokenLang) {
+    function setWordAt(charIndex, len, spokenText, spokenLang, narrando) {
         const sp = curSpan();
         if (!sp || !len) return;
         const words = wrapWords(sp);
@@ -881,6 +882,9 @@
             while (k < words.length - 1 && words[k].e <= pos) k++;
             kf = k;
         }
+        // narrando, a fala só avança: a marcação não volta (a tradução pode ter outra ordem de palavras). Setas e saltos voltam normalmente
+        const avancou = charIndex >= tts.wci; tts.wci = charIndex;
+        if (narrando && avancou && tts.word >= 0 && k < tts.word) return;
         if (k === tts.word && kf === tts.wordEnd) return;
         if (tts.word >= 0) for (let x = tts.word; x <= Math.max(tts.word, tts.wordEnd | 0); x++) if (words[x]) words[x].el.className = 'wd';
         tts.word = k; tts.wordEnd = kf;
@@ -960,7 +964,7 @@
             if (resume && resume.p === c.p && resume.s === c.s && resume.text === piece.text) { off = piece.text.lastIndexOf(' ', Math.max(0, resume.ci - 1)) + 1; }
             resume = null;
             let lastCi = off;
-            const r = await speakOne(off ? piece.text.slice(off) : piece.text, piece.lang, (ci, len) => { if (token === tts.token) { lastCi = ci + off; setWordAt(lastCi, piece.text.length, piece.text, piece.lang); emit('wordpos', { ci: lastCi, len: piece.text.length, text: piece.text, lang: piece.lang }); } }, () => nextPiece(c.p, c.s));
+            const r = await speakOne(off ? piece.text.slice(off) : piece.text, piece.lang, (ci, len) => { if (token === tts.token) { lastCi = Math.max(lastCi, ci + off); setWordAt(lastCi, piece.text.length, piece.text, piece.lang, true); emit('wordpos', { ci: lastCi, len: piece.text.length, text: piece.text, lang: piece.lang }); } }, () => nextPiece(c.p, c.s));
             if (token !== tts.token) return;
             if (r === 'end') { const hw = piece.text.split(/\s+/).length; doc.heard = (doc.heard || 0) + hw; scheduleMetaSave(); emit('heard', { words: hw, p: c.p, s: c.s }); }
             if (r === 'restart') { resume = { p: c.p, s: c.s, text: piece.text, ci: lastCi }; continue; }

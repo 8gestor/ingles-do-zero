@@ -11,7 +11,7 @@ Rodar de dentro de `site/`, um de cada vez (em paralelo, a carga da máquina faz
 |---|---|
 | App de hoje (`ingles.html`, `assets/`) | `test_ingles.ps1`, `test_ingles_modulos.ps1` |
 | App novo (`novo/`) | `test_novo_nucleo.ps1`, `test_novo_dados.ps1`, `test_novo_narrador.ps1`, `test_novo_leitor.ps1` |
-| Narração ou teleprompter | os de cima e `test_fluidez.ps1` |
+| Narração ou teleprompter | os de cima, `test_fluidez.ps1` e `test_sincronia.ps1` |
 | Layout, ou antes de publicar | todos os de cima e `test_dispositivos.ps1` |
 
 Comando: `pwsh tools\<script>`.
