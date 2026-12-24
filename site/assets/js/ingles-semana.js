@@ -85,6 +85,8 @@
         const id = d.id; D.$('lb-back').click();
         return id;
     }
+    // abre um livro do roteiro (traz para a biblioteca na primeira vez), sem mexer no plano da semana
+    D.abrirRoteiro = async (slug) => { const item = ROTEIRO.find((x) => x.slug === slug); if (item) await D.openDoc(await addRoteiro(item, await D.db.all('meta'))); };
     const load = () => { try { const p = JSON.parse(localStorage.getItem(KEY) || 'null'); return p && p.docId ? p : null; } catch (e) { return null; } };
     const store = (p) => { try { if (p) localStorage.setItem(KEY, JSON.stringify(p)); else localStorage.removeItem(KEY); } catch (e) { /* sem storage */ } };
 

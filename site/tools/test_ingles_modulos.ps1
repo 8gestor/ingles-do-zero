@@ -1425,6 +1425,22 @@ $test = @'
       var vzP = document.getElementById('voz-panel');
       ok('VZ3 o teleprompter entra com o seletor de voz aberto: o painel fecha, não fica na frente, e trocar uma opção não traz a casca de volta', !vzP.classList.contains('open') && getComputedStyle(vzP).display === 'none' && document.body.classList.contains('imersivo'), vzP.className + ' | ' + document.body.className);
       window.postMessage({ type: 'dd-lab-immersive', on: false }, '*'); await wait(200);
+      // ===================== LN. página inicial enxuta e a página de Noites Brancas =====================
+      if (D().doc) { D().$('lb-back').click(); await wait(600); }
+      var pn = function () { return idoc().getElementById('lb-pane-lib'); }, vis = function (e) { return !!e && e.getClientRects().length > 0; };
+      W().location.hash = '#lib'; await wait(600);
+      await until(function () { return idoc().getElementById('lb-livro-continuar'); }, 20000);
+      ok('LN1 início: o cartão de Noites Brancas à vista; estante e textos em blocos fechados', vis(idoc().getElementById('lb-livro-card')) && !idoc().getElementById('lb-outros').open && !idoc().getElementById('lb-meus').open && idoc().getElementById('lb-outros').contains(idoc().getElementById('lb-week')) && idoc().getElementById('lb-meus').contains(idoc().getElementById('lb-docs')), 'painel oculto=' + pn().hidden + ' biblioteca oculta=' + D().$('lb-library').hidden + ' classe=' + pn().className + ' card=' + vis(idoc().getElementById('lb-livro-card')));
+      idoc().getElementById('lb-livro-plano').click(); await wait(300);
+      var ss = idoc().querySelectorAll('.lb-livro-sessao');
+      ok('LN2 página do livro: antes de começar e 5 sessões; o resto some', ss.length === 5 && vis(ss[0]) && vis(idoc().getElementById('lb-livro-antes')) && !vis(idoc().getElementById('lb-livro-card')) && !vis(idoc().getElementById('lb-outros')), 'sessões=' + ss.length);
+      ss[1].querySelector('button').click();
+      await until(function () { return D().doc && D().doc.title === 'Dostoevsky — White Nights'; }, 30000); await wait(900);
+      var alvo = D().paraEl(60), topo = alvo ? alvo.getBoundingClientRect().top : 9999;
+      ok('LN3 "Ler e ouvir" da sessão 2 abre o livro na Segunda Noite', /Second Night|Segunda/i.test(alvo.textContent) && Math.abs(topo) < 200, alvo.textContent.slice(0, 30) + ' topo=' + Math.round(topo));
+      D().$('lb-back').click(); await wait(900);
+      idoc().getElementById('lb-livro-voltar').click(); await wait(300);
+      ok('LN4 voltar leva ao início', !pn().classList.contains('em-livro') && vis(idoc().getElementById('lb-livro-card')));
     } catch (e) { fails++; out.push('FAIL exceção: ' + e + ' ' + (e && e.stack ? e.stack.split('\n')[1] : '')); }
     out.push('RESULTADO: ' + (fails ? fails + ' falha(s)' : 'tudo certo'));
     live();

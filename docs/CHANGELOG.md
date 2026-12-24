@@ -1,6 +1,13 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-24 · Página inicial enxuta e página de Noites Brancas
+
+- **Pedido do autor:** "a página inicial está muito poluída"; uma página por livro, começando por Noites Brancas.
+- **O quê:** `ingles-livro.js`: cartão do livro no início; estante, plano semanal e textos em blocos fechados (nada removido); página com "antes de começar" e 5 sessões. Texto preparado com apoio de IA, **falta a revisão do autor**.
+- **Como conferir:** `test_ingles_modulos.ps1` (LN1 a LN4). `test_dispositivos.ps1` agora abre o bloco antes de conferir a estante.
+- **Falta:** notas no texto, resumo e perguntas por sessão; vozes dos personagens só na sessão 1.
+
 ## 2026-12-24 · Piloto: vozes e cores por personagem (Noites Brancas, Primeira Noite)
 
 - **Pedido do autor:** vozes e cores diferentes para cada personagem no diálogo.
