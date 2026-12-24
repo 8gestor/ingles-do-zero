@@ -71,6 +71,7 @@ $test = @'
     D.setMode(modo); await wait(600);
     var frase = 0, topo = -1, voltas = 0, exemplo = '', amostras = 0, fora = 0, maiorFora = 0;
     function marcada() { var els = modo === 'tele' ? document.querySelectorAll('#lb-tele-line .tl-w') : document.querySelectorAll('.lb-s.w .wd'); for (var i = 0; i < els.length; i++) if (els[i].classList.contains('now')) return i; return -1; }
+    if (modo === 'tele') { document.body.classList.add('paper-mode'); }
     D.on('sentence', function () { frase++; topo = -1; });
     var obs = new MutationObserver(function () { var k = marcada(); if (k < 0) return; if (k < topo) { voltas++; exemplo = 'frase ' + frase + ': ' + topo + ' -> ' + k; } topo = k; });
     obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
@@ -81,6 +82,7 @@ $test = @'
     await until(function () { return M.fala.length >= N_FRASES && !M.atual && M.fala[M.fala.length - 1].tFim > 0; }, 200000); await wait(300);
     obs.disconnect(); D.stopTts(); await wait(300);
     ok('SI ' + nome + ' · a marcação nunca volta', voltas === 0, voltas + ' voltas' + (exemplo ? ' · ' + exemplo : ''));
+    if (modo === 'tele') { var tr = document.getElementById('lb-tele-line'), dur = getComputedStyle(tr).transitionDuration; ok('SI ' + nome + ' · no tema Papel a esteira continua deslizando (a transição não é anulada)', parseFloat(dur) > 0, 'duração ' + dur); }
     if (rl === al && eventos) ok('SI ' + nome + ' · a palavra marcada é a falada (' + amostras + ' palavras)', amostras > 0 && fora === 0, fora + ' diferentes, maior distância ' + maiorFora);
     if (rl !== al && eventos && modo === 'tele') ok('SI ' + nome + ' · a linha de baixo marca a palavra falada (' + subAm + ' palavras)', subAm > 0 && subFora === 0, subFora + ' diferentes');
     D.$('lb-back').click(); await wait(400);

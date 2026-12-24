@@ -64,13 +64,35 @@
         }
         return sessions[voiceId];
     }
+    // a síntese roda num worker (não congela a tela); se o worker falhar neste aparelho, volta a gerar na própria página, como antes
+    const WORKER = new URL('ingles-voz-worker.js', document.currentScript ? document.currentScript.src : location.href).href;
+    let worker = null, semWorker = !!window.DD_NEURAL_FACTORY || typeof Worker !== 'function', pedido = 0;
+    const espera = new Map();
+    function desistir(motivo) {
+        semWorker = true; if (worker) worker.terminate(); worker = null;
+        console.warn('[voz neural] sem worker:', motivo);
+        espera.forEach((p) => p.no(new Error(motivo))); espera.clear();
+    }
+    function noWorker(voiceId, text) {
+        if (!worker) {
+            worker = new Worker(WORKER, { type: 'module' });
+            worker.onmessage = (ev) => { const p = espera.get(ev.data.id); if (!p) return; espera.delete(ev.data.id); clearTimeout(p.t); if (ev.data.blob) p.ok(ev.data.blob); else desistir(ev.data.error); };
+            worker.onerror = (e) => desistir((e && e.message) || 'erro no worker');
+        }
+        return new Promise((ok, no) => { const id = ++pedido; espera.set(id, { ok, no, t: setTimeout(() => desistir('worker sem resposta'), 30000) }); worker.postMessage({ id, voiceId, text }); });
+    }
+    async function gerar(voiceId, text) {
+        if (!semWorker && !window.DD_NEURAL_FACTORY) { try { return await noWorker(voiceId, text); } catch (e) { /* tenta na própria página */ } }
+        const s = await session(voiceId); return s.predict(text);
+    }
     // fila única (um modelo por vez) + cache das últimas frases
     let chain = Promise.resolve();
     const cache = new Map();
     function synth(text, lang) {
         const k = voiceOf(lang) + '|' + text;
         if (cache.has(k)) return cache.get(k);
-        const p = chain.then(async () => { const s = await session(voiceOf(lang)); return URL.createObjectURL(await s.predict(text)); });
+        const voz = voiceOf(lang);
+        const p = chain.then(async () => URL.createObjectURL(await gerar(voz, text)));
         chain = p.catch(() => {});
         cache.set(k, p);
         p.catch(() => cache.delete(k));

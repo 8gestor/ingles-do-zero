@@ -266,12 +266,12 @@
         else words.forEach((w, i) => { w.el.classList.toggle('now', i >= k && i <= kf); w.el.classList.toggle('past', i < k); w.el.classList.toggle('grp', kf > k && i >= k && i <= kf); });
         const prev = wi, prevEnd = wiEnd, now = performance.now();
         wi = k; wiEnd = kf; paintStatsSoon();
-        if (lastArr && prev >= 0 && prevEnd === prev && kf === k && k === prev + 1) {                    // aprende o ritmo da voz (caracteres por ms) para o deslize casar com a fala
+        if (lastArr && now - lastArr >= 80 && prev >= 0 && prevEnd === prev && kf === k && k === prev + 1) {                    // aprende o ritmo da voz (caracteres por ms) para o deslize casar com a fala
             const sample = (words[prev].e - words[prev].s + 1) / Math.max(1, now - lastArr);
-            cpsEst = 0.6 * cpsEst + 0.4 * Math.min(0.05, Math.max(0.004, sample));
+            cpsEst = 0.7 * cpsEst + 0.3 * Math.min(0.022, Math.max(0.007, sample));
         }
         lastArr = now;
-        place(k, Math.min(1400, Math.max(90, (words[k].e - words[k].s + 1) / cpsEst)));
+        place(k, Math.min(1400, Math.max(260, 1.35 * (words[k].e - words[k].s + 1) / cpsEst)));   // um pouco mais longo que a palavra: a esteira ainda anda quando chega o próximo aviso
     }
     function render() {
         const doc = D.doc;

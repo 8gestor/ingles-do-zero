@@ -16,3 +16,6 @@ Baixado só na hora do uso (nunca vai para o repositório):
 - modelos de voz `.onnx` (~60 MB cada) — huggingface.co, `diffusionstudio/piper-voices`
 
 O texto lido nunca é enviado: a síntese roda no aparelho.
+
+
+> Alteração local (2026-12-24): em `piper-tts-web.js`, `import("onnxruntime-web")` passou a aceitar `globalThis.__ORT_URL`, para funcionar dentro do worker (`assets/js/ingles-voz-worker.js`), que não lê o importmap.

@@ -1,6 +1,15 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-24 · Teleprompter: a esteira volta a deslizar; voz neural fora do processo da tela
+
+- **Pedido do autor:** "ainda apresenta muito defeito"; travamento da esteira e sincronia.
+- **Causas medidas no Chrome do autor:** o tema Papel anulava todas as transições, então a esteira saltava de palavra em palavra; a voz neural (Piper), ligada no navegador dele, gerava o áudio na própria página (congelamentos de até 2,3 s); avisos de palavra quase simultâneos inflavam o ritmo estimado.
+- **Correções:** exceção da esteira no tema Papel; `ingles-voz-worker.js` (com volta ao modo antigo se o worker falhar); ritmo com limites realistas.
+- **Medido (28 s, voz do navegador, servidor local):** esteira parada 26,4 s em 44 paradas antes, 7 s em 10 depois.
+- **Pausa entre frases:** o app já enfileira a frase seguinte; a demora restante (0,08 a 0,28 s além da pausa natural da voz) é do motor de voz. Sem mudança no código.
+- **Limites:** a voz neural não informa a palavra: marcação estimada, e as vozes por personagem não valem com ela ligada.
+
 ## 2026-12-24 · Página inicial enxuta e página de Noites Brancas
 
 - **Pedido do autor:** "a página inicial está muito poluída"; uma página por livro, começando por Noites Brancas.

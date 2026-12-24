@@ -133,8 +133,10 @@ html[data-margin="wide"] body.paper-mode { --paper-width: 740px; --paper-pad-x: 
 
 /* sem brilho e sem movimento: leitura calma */
 body.paper-mode *, body.paper-mode *::before, body.paper-mode *::after {
-    text-shadow: none !important; animation: none !important; transition: none !important;
+    text-shadow: none !important; animation: none !important;
 }
+/* a esteira do teleprompter é a exceção: sem transição ela salta de palavra em palavra em vez de correr (quem pede menos movimento no sistema continua sem) */
+body.paper-mode *:not(.tl-track), body.paper-mode *::before, body.paper-mode *::after { transition: none !important; }
 body.paper-mode *:not(.pie-chart):not(.flow-zone):not(.deep-time-bar *) { box-shadow: none; }
 body.paper-mode { box-shadow: 0 1px 2px rgba(26, 26, 24, 0.12), 0 16px 44px rgba(26, 26, 24, 0.14) !important; }
 
