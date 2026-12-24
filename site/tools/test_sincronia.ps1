@@ -74,12 +74,15 @@ $test = @'
     D.on('sentence', function () { frase++; topo = -1; });
     var obs = new MutationObserver(function () { var k = marcada(); if (k < 0) return; if (k < topo) { voltas++; exemplo = 'frase ' + frase + ': ' + topo + ' -> ' + k; } topo = k; });
     obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
-    M.onWord = function (reg, ci) { if (rl !== al) return; var esp = reg.texto.slice(0, ci).split(/\s+/).filter(Boolean).length; var k = marcada(); amostras++; if (k !== esp) { fora++; maiorFora = Math.max(maiorFora, Math.abs(k - esp)); } };
+    var subAm = 0, subFora = 0;
+    M.onWord = function (reg, ci) {
+      if (rl !== al) { if (modo !== 'tele' || !eventos) return; var alvo = reg.texto.slice(0, ci).split(/\s+/).filter(Boolean).length, sw = Array.from(document.querySelectorAll('#lb-tele-sub .tl-sw')), at = sw.findIndex(function (x) { return x.classList.contains('now2'); }); subAm++; if (at !== alvo) subFora++; return; } var esp = reg.texto.slice(0, ci).split(/\s+/).filter(Boolean).length; var k = marcada(); amostras++; if (k !== esp) { fora++; maiorFora = Math.max(maiorFora, Math.abs(k - esp)); } };
     if (!D.tts.playing) D.startTts(0, 0);
     await until(function () { return M.fala.length >= N_FRASES && !M.atual && M.fala[M.fala.length - 1].tFim > 0; }, 200000); await wait(300);
     obs.disconnect(); D.stopTts(); await wait(300);
     ok('SI ' + nome + ' · a marcação nunca volta', voltas === 0, voltas + ' voltas' + (exemplo ? ' · ' + exemplo : ''));
     if (rl === al && eventos) ok('SI ' + nome + ' · a palavra marcada é a falada (' + amostras + ' palavras)', amostras > 0 && fora === 0, fora + ' diferentes, maior distância ' + maiorFora);
+    if (rl !== al && eventos && modo === 'tele') ok('SI ' + nome + ' · a linha de baixo marca a palavra falada (' + subAm + ' palavras)', subAm > 0 && subFora === 0, subFora + ' diferentes');
     D.$('lb-back').click(); await wait(400);
   }
   window.addEventListener('load', async function () {

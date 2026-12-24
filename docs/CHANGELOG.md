@@ -1,6 +1,14 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-24 · Teleprompter: a linha de baixo marca a palavra falada
+
+- **Pedido do autor:** "sincronize no mesmo nível o teleprompter".
+- **Causa:** lendo num idioma e ouvindo no outro, a linha de baixo (idioma falado) convertia a palavra para o idioma de cima e de volta, e podia acender outra.
+- **Correção:** marca direto a palavra informada pela voz; par com ordem invertida continua junto.
+- **Como conferir:** `pwsh tools\test_sincronia.ps1`.
+- **Limites:** a linha grande em outro idioma continua aproximada; no Chrome do autor, a voz Microsoft Maria informa as palavras e as vozes Google testadas não.
+
 ## 2026-12-24 · A marcação da palavra não volta mais
 
 - **Pedido do autor:** "o acompanhamento de narração e palavras escritas pula palavras pra trás nas transições"; sincronia sem nenhum gap.

@@ -216,6 +216,14 @@
     function markSub(k) {
         subWords.forEach((w) => { w.el.classList.remove('now2'); w.el.classList.remove('grp'); });
         if (!subWords.length || sub.classList.contains('wait') || k < 0 || !words[k]) return;
+        if (falaSub && falaSub.text === subTxt) {      // a linha de baixo é o idioma falado: marca direto a palavra da voz, sem ida e volta pela tradução
+            let d = 0; while (d < subWords.length - 1 && subWords[d].e <= falaSub.ci) d++;
+            const main = track.dataset.text || '', of = (ci) => (D.mapGroup && main !== falaSub.text ? D.mapGroup(falaSub.text, ci, main, falaSub.lang) : null);
+            const gf = of(falaSub.ci);
+            if (gf && gf.words > 1) subWords.forEach((w) => { const o = of(w.s); if (o && o.s === gf.s && o.e === gf.e) { w.el.classList.add('now2'); w.el.classList.add('grp'); } });   // par invertido acende junto
+            else subWords[d].el.classList.add('now2');
+            return;
+        }
         const txt = track.dataset.text || '', lg = track.dataset.lang || D.state.readLang;
         const g = D.mapGroup ? D.mapGroup(txt, words[k].s, subTxt, lg) : null;
         if (g && g.words > 1) {                  // ordem invertida entre os idiomas: o grupo equivalente acende JUNTO, sem pular de palavra em palavra
@@ -231,6 +239,7 @@
     function exploreStep(dir) {
         if (!cur || !words.length) return;
         if (D.tts.playing) D.stopTts();
+        falaSub = null;
         let k = (exK >= 0 ? exK : (wi >= 0 ? wi : (dir > 0 ? -1 : words.length))) + dir;
         if (k < 0) { const n = neighbour(cur.p, cur.s, -1); if (!n) k = 0; else { cur = { p: n.p, s: n.s }; spoken = null; render(); k = words.length - 1; } }
         else if (k >= words.length) { const n = neighbour(cur.p, cur.s, 1); if (!n) k = words.length - 1; else { cur = { p: n.p, s: n.s }; spoken = null; render(); k = 0; } }
@@ -333,8 +342,8 @@
 
     /* ------------------------------------------------------------ eventos do núcleo */
     D.on('sentence', (ev) => { cur = { p: ev.p, s: ev.s }; spoken = null; render(); });
-    D.on('piece', (ev) => { exK = -1; falou = -1; if (!cur || cur.p !== ev.p || cur.s !== ev.s) { cur = { p: ev.p, s: ev.s }; render(); } spoken = ev; });
-    let falou = -1, falouCi = 0;      // palavra marcada e posição da fala no último aviso
+    D.on('piece', (ev) => { exK = -1; falou = -1; falaSub = null; if (!cur || cur.p !== ev.p || cur.s !== ev.s) { cur = { p: ev.p, s: ev.s }; render(); } spoken = ev; });
+    let falou = -1, falaSub = null, falouCi = 0;      // palavra marcada e posição da fala no último aviso
     D.on('wordpos', (ev) => {
         if (!active() || !words.length || !spoken || spoken.text !== ev.text) return;
         const text = track.dataset.text || '';
@@ -349,7 +358,8 @@
             kf = k;
         }
         const avancou = ev.ci >= falouCi; falouCi = ev.ci;
-        if (avancou && k < falou) return;                        // a fala só avança: a marcação não volta
+        falaSub = { text: ev.text, ci: ev.ci, lang: ev.lang || D.state.audioLang };
+        if (avancou && k < falou) { markSub(wi); return; }                        // a fala só avança: a marcação não volta
         falou = k; mark(k, kf); markSub(k);
     });
     D.on('stop', labels); D.on('restartspeech', labels);
