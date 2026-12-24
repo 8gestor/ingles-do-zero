@@ -1,6 +1,12 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-24 · Projeto organizado em MCP, skills e agents
+
+- **Pedido do autor:** "organize esse projeto em níveis de mcp, skills e agents".
+- **O quê:** `.mcp.json` (Supabase somente leitura), skills `testar`, `publicar` e `registrar`, agents `testador`, `revisor-paridade` e `revisor-aparelhos`, e o guia `docs/12-claude-niveis.md`. Nada em `site/` mudou. `CLAUDE.md` e `README.md` atualizados: repositório público e site publicado.
+- **Como conferir:** abrir o Claude Code na pasta, digitar `/testar` e olhar `/mcp` e `/agents`. O login do Supabase ainda não foi feito.
+
 ## 2026-12-02 · Teleprompter e leitura sem paradas, e painéis recolhidos em todos os aparelhos
 
 - **Pedido do autor:** "enfatize o trabalho no teleprompter, quero que ele nunca trave e nem tenha gap entre o que ouço e o que leio, tem ocorrido com frequência; no momento da leitura os painéis superiores e inferiores se recolham e só retornem quando eu tocar a tela ou mexer o mouse, independente da configuração de escuta e leitura; se preciso, trabalhe com buffer antecipando o carregamento; mantenha essa lógica em todas as outras formas de leitura, mas dê ênfase ao teleprompter."

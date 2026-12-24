@@ -2,7 +2,7 @@
 
 Site para estudar inglês do **zero ao avançado**: trilha por níveis, leitura, escuta, fala, escrita e revisão espaçada, com os dados do aluno guardados só no próprio aparelho.
 
-**Estado (22/11/2026):** em separação do livro. `site/` já contém o aplicativo de inglês funcionando (testes passando), **ainda não publicado**. Endereço escolhido: `ingles.vocealgoritmo.com.br` (pendente de Pages e DNS). Repositório **privado**. Ver `docs/05-separacao-do-livro.md`.
+**Estado (24/12/2026):** separado do livro e **no ar** em https://ingles.vocealgoritmo.com.br/ desde 22/11/2026. `site/` contém o aplicativo de hoje; a reconstrução está em `site/novo/` (prévia em `/novo/`). Repositório **público**. Ver `docs/05-separacao-do-livro.md`.
 
 Este projeto nasceu da aba "Estudo de Inglês" do livro *Data Double* (`8gestor/voce.algoritmo`, https://vocealgoritmo.com.br/). Os dois projetos são **independentes**: este não altera o livro, exceto na etapa final em que a aba de inglês do livro vira um link para cá.
 
