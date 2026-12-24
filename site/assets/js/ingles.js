@@ -720,20 +720,22 @@
 
     // onProg(charIndex, length): posição da fala dentro do texto falado (evento da voz ou estimativa por tempo)
     // Fala uma frase: voz neural local (módulo ingles-voz.js) quando ativa; senão (ou se falhar) a voz do navegador.
-    async function speakOne(text, lang, onProg, ahead) {
+    async function speakOne(text, lang, onProg, ahead, role) {
         const nv = window.DDLab && window.DDLab.neural;
         if (nv && nv.active(lang)) {
             const r = await nv.speak(text, lang, state.rate * ((window.DDLab && window.DDLab.rateScale) || 1), onProg);
             if (r !== 'fallback') return tts.restart ? (tts.restart = false, 'restart') : r;
         }
-        return speakBrowser(text, lang, onProg, ahead);
+        return speakBrowser(text, lang, onProg, ahead, role);
     }
     // Uma fala do navegador com ganchos (começou, palavra, terminou) que podem ser ligados depois de criada:
     // é isso que permite enfileirar a frase seguinte enquanto a atual ainda toca (sem a lacuna entre frases).
-    function newUtt(text, lang, rate) {
-        const u = new SpeechSynthesisUtterance(text), v = pickVoice(lang);
+    function newUtt(text, lang, rate, role) {
+        const c = role && window.DDLab && window.DDLab.cast ? window.DDLab.cast.voice(role, lang) : null;      // voz por personagem (piloto)
+        const u = new SpeechSynthesisUtterance(text), v = (c && c.voice) || pickVoice(lang);
+        if (c) u.pitch = c.pitch;
         u.lang = LANG_TAG[lang]; u.rate = rate; if (v) { u.voice = v; u.lang = v.lang; }
-        const h = { u, v, text, lang, rate, started: false, t0: 0, ended: null, onstart: null, onboundary: null, onend: null };
+        const h = { u, v, text, lang, rate, role: role || '', started: false, t0: 0, ended: null, onstart: null, onboundary: null, onend: null };
         u.onstart = () => { h.started = true; h.t0 = performance.now(); if (h.onstart) h.onstart(); };
         u.onboundary = (e) => { if (h.onboundary) h.onboundary(e); };
         u.onend = () => { h.ended = 'end'; if (h.onend) h.onend('end'); };
@@ -750,7 +752,7 @@
             if (k >= doc.paras[q].s.length) { q++; k = 0; if (q >= doc.paras.length) return null; }
             const x = state.audioLang === doc.lang ? doc.paras[q].s[k] : sentenceTr(q, k);
             if (x == null) return null;
-            if (/\p{L}|\p{N}/u.test(x)) return { text: x, lang: state.audioLang };
+            if (/\p{L}|\p{N}/u.test(x)) return { text: x, lang: state.audioLang, p: q, s: k };
         }
         return null;
     }
@@ -758,13 +760,13 @@
         const tr = window.DDLab && window.DDLab.trainMode;
         return !!synth && synth.speaking === true && synth.pending === false && (!tr || tr() === 'normal');   // só com motor que informa fila e fora dos modos de treino
     }
-    function speakBrowser(text, lang, onProg, ahead) {
+    function speakBrowser(text, lang, onProg, ahead, role) {
         return new Promise((resolve) => {
             const rate = curRate();
-            let h = tts.pre && tts.pre.text === text && tts.pre.lang === lang && tts.pre.rate === rate ? tts.pre : null;
+            let h = tts.pre && tts.pre.text === text && tts.pre.lang === lang && tts.pre.rate === rate && tts.pre.role === (role || '') ? tts.pre : null;
             if (tts.pre && !h) { cancelSpeech(); }                       // sobrou frase enfileirada que não é esta (o fluxo mudou): limpa a fila
             tts.pre = null;                                              // a frase já estava na fila do motor: só assume os ganchos
-            const fresh = !h; if (!h) h = newUtt(text, lang, rate);
+            const fresh = !h; if (!h) h = newUtt(text, lang, rate, role);
             const v = h.v;
             let settled = false, t0 = 0, gotB = false, timer = null, wd = null;
             let lastEv = 0, lastCi = 0, gapC = 6, dtAvg = 0;          // eventos de palavra: instante, posição, distância média (caracteres) e intervalo médio (ms)
@@ -786,7 +788,7 @@
             const tryAhead = () => {
                 if (!ahead || settled || tts.pre || !canQueueAhead()) return;
                 const nx = ahead();
-                if (nx) { tts.pre = newUtt(nx.text, nx.lang, rate); speakSafe(tts.pre.u); }
+                if (nx) { tts.pre = newUtt(nx.text, nx.lang, rate, nx.role); speakSafe(tts.pre.u); }
             };
             const begin = () => {
                 t0 = h.t0 || performance.now();
@@ -943,6 +945,10 @@
         await Promise.race([Promise.all(alvo.map(([p, s]) => trSentence(p, s))), new Promise((r) => setTimeout(r, 4000))]);
     }
 
+    function trechosDe(p, s, text, lang) {
+        const c = window.DDLab && window.DDLab.cast;
+        return (c && c.split(p, s, text, lang)) || [{ a: 0, b: text.length, role: '' }];
+    }
     async function runTts(token) {
         let errors = 0, resume = null;
         await primeBuffer(token);
@@ -964,7 +970,23 @@
             if (resume && resume.p === c.p && resume.s === c.s && resume.text === piece.text) { off = piece.text.lastIndexOf(' ', Math.max(0, resume.ci - 1)) + 1; }
             resume = null;
             let lastCi = off;
-            const r = await speakOne(off ? piece.text.slice(off) : piece.text, piece.lang, (ci, len) => { if (token === tts.token) { lastCi = Math.max(lastCi, ci + off); setWordAt(lastCi, piece.text.length, piece.text, piece.lang, true); emit('wordpos', { ci: lastCi, len: piece.text.length, text: piece.text, lang: piece.lang }); } }, () => nextPiece(c.p, c.s));
+            // a frase pode ter trechos de vozes diferentes (fala entre aspas e narração): cada trecho é uma fala, e o seguinte já entra na fila
+            const trechos = trechosDe(c.p, c.s, piece.text, piece.lang);
+            let r = 'end';
+            for (let i = 0; i < trechos.length && r === 'end'; i++) {
+                const t = trechos[i];
+                if (t.b <= off) continue;
+                const ini = Math.max(t.a, off), prox = trechos[i + 1];
+                if (t.role) emit('role', { role: t.role });
+                r = await speakOne(piece.text.slice(ini, t.b), piece.lang, (ci, len) => { if (token === tts.token) { lastCi = Math.max(lastCi, ci + ini); setWordAt(lastCi, piece.text.length, piece.text, piece.lang, true); emit('wordpos', { ci: lastCi, len: piece.text.length, text: piece.text, lang: piece.lang }); } },
+                    () => {
+                        if (prox) return { text: piece.text.slice(prox.a, prox.b), lang: piece.lang, role: prox.role };
+                        const n = nextPiece(c.p, c.s); if (!n) return null;
+                        const x = trechosDe(n.p, n.s, n.text, n.lang)[0];
+                        return { text: n.text.slice(x.a, x.b), lang: n.lang, role: x.role };
+                    }, t.role);
+                if (token !== tts.token) return;
+            }
             if (token !== tts.token) return;
             if (r === 'end') { const hw = piece.text.split(/\s+/).length; doc.heard = (doc.heard || 0) + hw; scheduleMetaSave(); emit('heard', { words: hw, p: c.p, s: c.s }); }
             if (r === 'restart') { resume = { p: c.p, s: c.s, text: piece.text, ci: lastCi }; continue; }

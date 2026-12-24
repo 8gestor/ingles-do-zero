@@ -1,6 +1,13 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-24 · Piloto: vozes e cores por personagem (Noites Brancas, Primeira Noite)
+
+- **Pedido do autor:** vozes e cores diferentes para cada personagem no diálogo.
+- **O quê:** `ingles-personagens.js`: narração e Sonhador com a mesma voz (tom um pouco diferente nas falas), a moça com outra; cor e nome por parágrafo; botão liga/desliga. Quem fala foi marcado com apoio de IA e **falta a revisão do autor**.
+- **Como conferir:** `pwsh tools\test_personagens.ps1`.
+- **Limites:** só a Primeira Noite; a cor vale para o parágrafo inteiro; voz neural local ignora os personagens; vozes reais não ouvidas.
+
 ## 2026-12-24 · Seletor de voz com amostra; painel não fica mais na frente do teleprompter
 
 - **Pedido do autor:** um seletor de voz para ver qual se adapta ao seu jeito de aprender; corrigir o seletor ficando na frente do teleprompter.
