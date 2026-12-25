@@ -87,7 +87,7 @@
     }
     /* ------------------------------------------------------------------ frases longas em partes
      * Há voz (Ryan) que comprime o áudio quando o texto passa de uns 150 caracteres. Geramos em partes, cortando na pontuação, e
-     * juntamos num só áudio com pausas entre elas. O som não é esticado: a 1× toca como foi gerado. */
+     * tocamos uma atrás da outra, com uma pausa entre elas; a primeira começa assim que fica pronta. O som não é esticado: a 1× toca como foi gerado. */
     const MAX = 120, PAUSA = { '.': 0.6, '!': 0.6, '?': 0.6, '…': 0.6, ';': 0.5, ':': 0.4, ',': 0.25, '—': 0.3, '–': 0.3 };
     function partes(text) {
         const out = [];
@@ -106,37 +106,6 @@
         return out;
     }
     const pausaDe = (t) => { const m = /([.!?…;:,—–])["”’)]?\s*$/.exec(t); return m ? PAUSA[m[1]] : 0.1; };
-    // junta os WAV (PCM 16 bits mono, cabeçalho de 44 bytes, como o Piper entrega) e anota onde cada parte começa e termina
-    async function juntar(blobs, text, cortes) {
-        const bufs = [];
-        for (const b of blobs) bufs.push(await b.arrayBuffer());
-        const hz = new DataView(bufs[0]).getUint32(24, true);
-        const pausas = cortes.map(([a, b], i) => (i === cortes.length - 1 ? 0 : Math.round(pausaDe(text.slice(a, b)) * hz) * 2));
-        const total = bufs.reduce((n, b, i) => n + b.byteLength - 44 + pausas[i], 0);
-        const out = new Uint8Array(44 + total);
-        out.set(new Uint8Array(bufs[0], 0, 44));
-        const v = new DataView(out.buffer);
-        v.setUint32(4, 36 + total, true); v.setUint32(40, total, true);
-        const marcas = [];
-        let pos = 44;
-        bufs.forEach((b, i) => {
-            const t0 = (pos - 44) / 2 / hz;
-            out.set(new Uint8Array(b, 44), pos); pos += b.byteLength - 44;
-            marcas.push({ a: cortes[i][0], b: cortes[i][1], t0, t1: (pos - 44) / 2 / hz });
-            pos += pausas[i];                                  // zeros = silêncio
-        });
-        return { blob: new Blob([out], { type: 'audio/wav' }), marcas };
-    }
-    const marcasDe = new Map();      // url do áudio -> onde cada parte está
-    async function gerarFrase(voz, text) {
-        const cortes = partes(text);
-        if (cortes.length === 1) return URL.createObjectURL(await gerar(voz, text));
-        const blobs = [];
-        for (const [a, b] of cortes) blobs.push(await gerar(voz, text.slice(a, b).trim()));
-        const r = await juntar(blobs, text, cortes), url = URL.createObjectURL(r.blob);
-        marcasDe.set(url, r.marcas);
-        return url;
-    }
     // fila única (um modelo por vez) + cache das últimas frases
     let chain = Promise.resolve();
     const cache = new Map();
@@ -144,11 +113,11 @@
         const k = voiceOf(lang) + '|' + text;
         if (cache.has(k)) return cache.get(k);
         const voz = voiceOf(lang);
-        const p = chain.then(() => gerarFrase(voz, text));
+        const p = chain.then(async () => URL.createObjectURL(await gerar(voz, text)));
         chain = p.catch(() => {});
         cache.set(k, p);
         p.catch(() => cache.delete(k));
-        if (cache.size > 30) { const old = cache.keys().next().value; const op = cache.get(old); cache.delete(old); op.then((u) => { marcasDe.delete(u); URL.revokeObjectURL(u); }).catch(() => {}); }
+        if (cache.size > 30) { const old = cache.keys().next().value; const op = cache.get(old); cache.delete(old); op.then((u) => URL.revokeObjectURL(u)).catch(() => {}); }
         return p;
     }
 
@@ -167,30 +136,41 @@
     }
     async function speak(text, lang, rate, onProg) {
         const my = ++tok;
-        let url;
-        try { url = await synth(text, lang); } catch (e) { fail(lang, e); return 'fallback'; }
-        if (my !== tok) return 'cancel';
+        const cortes = partes(text);
+        const pedidos = cortes.map(([a, b]) => synth(cortes.length === 1 ? text : text.slice(a, b).trim(), lang));      // todas entram na fila já, na ordem
+        pedidos.forEach((p) => p.catch(() => {}));
+        // posição no texto = fração do áudio sobre o texto PONDERADO (pausas da pontuação pesam mais), não só por caracteres
+        const cum = new Float32Array(text.length + 1);
+        for (let i = 0; i < text.length; i++) cum[i + 1] = cum[i] + 1 + (PW[text[i]] || 0);
+        for (let i = 0; i < cortes.length; i++) {
+            let url;
+            try { url = await pedidos[i]; } catch (e) { fail(lang, e); return 'fallback'; }
+            if (my !== tok) return 'cancel';
+            const r = await tocar(url, lang, rate, onProg, cum, cortes[i], text.length);
+            if (r !== 'end') return r;
+            if (i < cortes.length - 1) {
+                await new Promise((ok) => setTimeout(ok, pausaDe(text.slice(...cortes[i])) * 1000 / (rate || 1)));
+                if (my !== tok) return 'cancel';
+            }
+        }
+        return 'end';
+    }
+    // toca uma parte; a marcação anda só dentro do trecho [ini, fim) do texto que ela fala
+    function tocar(url, lang, rate, onProg, cum, [ini, fim], total) {
         return new Promise((res) => {
             const a = new Audio(url);
             a.playbackRate = rate || 1; a.preservesPitch = true;
             const c = { a, res, timer: 0 };
             cur = c;
             const done = (r) => { clearInterval(c.timer); if (cur === c) cur = null; res(r); };
-            // posição no texto = fração do áudio sobre o texto PONDERADO (pausas da pontuação pesam mais), não só por caracteres
-            const cum = new Float32Array(text.length + 1);
-            for (let i = 0; i < text.length; i++) cum[i + 1] = cum[i] + 1 + (PW[text[i]] || 0);
             a.onplay = () => {
                 clearInterval(c.timer);
                 c.timer = setInterval(() => {
                     if (!onProg || !a.duration) return;
-                    // em partes: a marcação se apoia no começo e no fim reais de cada uma (na pausa fica na última palavra dita)
-                    const ms = marcasDe.get(url), now = a.currentTime;
-                    let ini = 0, fim = text.length, t0 = 0, t1 = a.duration;
-                    if (ms) for (const m of ms) if (now >= m.t0) { ini = m.a; fim = m.b; t0 = m.t0; t1 = m.t1; }
-                    const target = cum[ini] + Math.min(1, (now - t0) / (t1 - t0)) * (cum[fim] - cum[ini]) - 0.01;
+                    const target = cum[ini] + Math.min(1, a.currentTime / a.duration) * (cum[fim] - cum[ini]) - 0.01;
                     let lo = ini, hi = fim - 1;
                     while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid + 1] > target) hi = mid; else lo = mid + 1; }
-                    onProg(lo, text.length);
+                    onProg(lo, total);
                 }, 40);
             };
             a.onended = () => done('end');
@@ -210,7 +190,7 @@
         while (n < 2 && pp < doc.paras.length) {
             if (ss >= doc.paras[pp].s.length) { pp++; ss = 0; continue; }
             const txt = lang === doc.lang ? doc.paras[pp].s[ss] : (doc.tr[pp] && doc.tr[pp][ss]);
-            if (txt && /\p{L}/u.test(txt)) synth(txt, lang).catch(() => {});
+            if (txt && /\p{L}/u.test(txt)) setTimeout(() => { const cs = partes(txt); cs.forEach(([a, b]) => synth(cs.length === 1 ? txt : txt.slice(a, b).trim(), lang).catch(() => {})); }, 0);
             n++; ss++;
         }
     });
@@ -281,5 +261,5 @@
     }
     D.on('lang', render);
     render();
-    window.__ddVoz = { partes, juntar, prefs: () => prefs, synth, active, download, VOICES, get cur() { return cur; }, get errs() { return errs; }, get failed() { return failed; } };
+    window.__ddVoz = { partes, prefs: () => prefs, synth, active, download, VOICES, get cur() { return cur; }, get errs() { return errs; }, get failed() { return failed; } };
 })();

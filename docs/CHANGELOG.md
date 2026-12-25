@@ -1,6 +1,12 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-25 · Voz neural começa pela primeira parte (publicado)
+
+- Depois de publicar as partes, a primeira geração no Chrome do autor esperou 29 s e 17 s (causa não confirmada). Com o modelo carregado: partes 2,5 + 3,1 + 2,0 s.
+- Agora cada parte toca assim que fica pronta, com a pausa entre elas, e a frase atual entra na fila antes das seguintes. Baterias com "tudo certo"; falta medir no navegador.
+- Alinhamento do teleprompter: o ajuste 1,12× **não melhorou de forma clara** (centro da palavra em 64–70% da tela; traço em 62%).
+
 ## 2026-12-25 · Voz neural: frases longas em partes (publicado)
 
 - Frases acima de 120 caracteres são geradas em partes, cortadas na pontuação, e juntadas com pausas (vírgula 0,25 s; ; 0,5 s; ponto 0,6 s). Sem esticar o áudio. A marcação se apoia no início e no fim de cada parte.

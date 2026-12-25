@@ -315,8 +315,13 @@ $test = @'
       var longa = "I tell you what, I can't help coming here to-morrow, I am a dreamer; I have so little real life that I look upon such moments as this now, as so rare, that I cannot help going over such moments again in my dreams.";
       var cs = W().__ddVoz.partes(longa);
       ok('G6b frase longa é gerada em partes de até 120 caracteres, cortadas na pontuação, sem perder texto', cs.length > 1 && cs.every(function (c) { return c[1] - c[0] <= 120; }) && cs.map(function (c) { return longa.slice(c[0], c[1]); }).join('') === longa && /[;,.]\s$/.test(longa.slice(cs[0][0], cs[0][1])), JSON.stringify(cs));
-      var jt = await W().__ddVoz.juntar([wavBlob(400), wavBlob(300)], 'one; two', [[0, 5], [5, 8]]);
-      ok('G6c as partes viram um só áudio, com 0,5 s de pausa no ponto e vírgula', Math.abs(jt.marcas[1].t0 - 0.9) < 0.01 && Math.abs(jt.marcas[1].t1 - 1.2) < 0.01 && jt.blob.size === 44 + 9600 * 2, JSON.stringify(jt.marcas) + ' ' + jt.blob.size);
+      var antesP = nPred, terminou = null;
+      W().__ddVoz.active('en') && W().DDLab.neural.speak(longa, 'en', 1, null).then(function (r) { terminou = r; });
+      await until(function () { return nPred >= antesP + cs.length && W().__ddVoz.cur; }, 8000);
+      var tocadas = 0, vistos = [];
+      for (var pt = 0; pt < cs.length; pt++) { await until(function () { var c = W().__ddVoz.cur; return c && vistos.indexOf(c.a) < 0; }, 8000); var ca = W().__ddVoz.cur.a; vistos.push(ca); tocadas++; ca.dispatchEvent(new Event('ended')); }
+      await until(function () { return terminou; }, 8000);
+      ok('G6c as partes tocam uma atrás da outra e a frase só termina depois da última', tocadas === cs.length && terminou === 'end', tocadas + ' ' + terminou);
       post({ type: 'tts-toggle' }); await wait(400);
       ok('G8 parar interrompe o áudio', D().tts.playing === false);
       // palavra avulsa
