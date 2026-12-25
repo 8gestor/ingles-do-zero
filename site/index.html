@@ -48,6 +48,13 @@
                         <button type="button" class="lang-btn" data-opt="audioLang" data-val="en" onclick="setOption('audioLang','en')" title="Listen in English">EN</button>
                     </div>
                     <select id="speed-select" class="speed-select" aria-label="Velocidade da narração" onchange="setSpeed(this.value)">
+                        <optgroup label="Ritmo">
+                            <option value="0.85" data-en="Slow · 0.85×">Devagar · 0,85×</option>
+                            <option value="1" data-en="Study · 1×">Estudo · 1×</option>
+                            <option value="1.2" data-en="Natural · 1.2×">Natural · 1,2×</option>
+                            <option value="1.4" data-en="Fast · 1.4×">Rápido · 1,4×</option>
+                        </optgroup>
+                        <optgroup label="Ajuste fino">
                         <option value="0.1">0,1×</option>
                         <option value="0.2">0,2×</option>
                         <option value="0.3">0,3×</option>
@@ -78,6 +85,7 @@
                         <option value="2.8">2,8×</option>
                         <option value="2.9">2,9×</option>
                         <option value="3">3×</option>
+                        </optgroup>
                     </select>                    <button class="btn-icon" id="btn-tts" onclick="sendMsg('tts-toggle')">▶</button>
                     <button class="btn-icon" id="btn-theme" onclick="cycleTheme()">◐</button>
                     <button class="btn-icon" onclick="toggleFullScreen()">⛶</button>

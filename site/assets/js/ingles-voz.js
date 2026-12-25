@@ -17,16 +17,29 @@
         en: [['en_US-lessac-medium', 'Lessac'], ['en_US-amy-medium', 'Amy'], ['en_US-ryan-medium', 'Ryan'], ['en_US-hfc_female-medium', 'HFC (feminina)']],
         pt: [['pt_BR-faber-medium', 'Faber'], ['pt_BR-edresson-low', 'Edresson (qualidade menor)']]
     };
+    /* ritmo: a 1× a narração anda a cerca de PPM palavras por minuto, qualquer que seja a voz ou o tamanho da frase.
+     * Parte da lentidão vem da geração (ESTICA, soa natural) e o resto da reprodução, medindo cada áudio. */
+    const PPM = 130, CPS_ALVO = PPM * 5.3 / 60;      // ~5,3 caracteres por palavra, com o espaço
+    const ESTICA = { 'en_US-ryan-medium': 1.35, 'en_US-lessac-medium': 1.25, 'en_US-amy-medium': 1.2, 'en_US-hfc_female-medium': 1.2, 'pt_BR-faber-medium': 1.15 };
+    const natural = {};     // voz -> caracteres por segundo do áudio gerado (média das frases longas)
+    function fator(chars, dur, voz) {
+        let cps = natural[voz] || 15;
+        if (chars >= 40 && dur > 1) {      // frase curta engana (silêncio nas pontas): usa a média da voz
+            cps = chars / dur;
+            natural[voz] = natural[voz] ? natural[voz] * 0.7 + cps * 0.3 : cps;
+        }
+        return Math.min(1.2, Math.max(0.5, CPS_ALVO / cps));
+    }
     const SAMPLE = { en: 'Hello! This is the local neural voice.', pt: 'Olá! Esta é a voz neural local.' };
     const L = {
         pt: { h: 'VOZ NEURAL LOCAL (OPCIONAL)',
-              intro: 'Voz sintética de melhor qualidade que roda neste aparelho (Piper). Baixa cerca de 60 MB por idioma, uma única vez; depois funciona sem internet. O texto que você lê nunca é enviado a ninguém.',
+              intro: 'Voz sintética de melhor qualidade que roda neste aparelho (Piper). Baixa cerca de 60 MB por idioma, uma única vez; depois funciona sem internet. Em 1×, fala cerca de 130 palavras por minuto. O texto que você lê nunca é enviado a ninguém.',
               download: 'Baixar e ativar', on: 'Ativar', off: 'Desativar', remove: 'Remover', active: 'Ativa', ready: 'Baixada, desativada', none: 'Não baixada',
               downloading: 'Baixando', loading: 'Carregando a voz…', retry: 'Tentar de novo', fail: 'Voz neural indisponível agora; usando a voz do navegador.',
               confirm: 'Baixar a voz neural (~60 MB)?\n\nOs arquivos vêm de: huggingface.co (modelo), cdn.jsdelivr.net (fonemas) e cdnjs.cloudflare.com (motor).\nSó esses arquivos são baixados: o texto que você lê não sai do aparelho.\n\nContinuar?',
               unsupported: 'Este navegador não suporta a voz neural local.' },
         en: { h: 'LOCAL NEURAL VOICE (OPTIONAL)',
-              intro: 'A higher-quality synthetic voice that runs on this device (Piper). Downloads about 60 MB per language, once; afterwards it works offline. The text you read is never sent to anyone.',
+              intro: 'A higher-quality synthetic voice that runs on this device (Piper). Downloads about 60 MB per language, once; afterwards it works offline. At 1× it speaks about 130 words per minute. The text you read is never sent to anyone.',
               download: 'Download and enable', on: 'Enable', off: 'Disable', remove: 'Remove', active: 'On', ready: 'Downloaded, off', none: 'Not downloaded',
               downloading: 'Downloading', loading: 'Loading the voice…', retry: 'Try again', fail: 'Neural voice unavailable right now; using the browser voice.',
               confirm: 'Download the neural voice (~60 MB)?\n\nFiles come from: huggingface.co (model), cdn.jsdelivr.net (phonemes) and cdnjs.cloudflare.com (engine).\nOnly those files are downloaded: the text you read never leaves this device.\n\nContinue?',
@@ -59,7 +72,7 @@
                     const have = await m.stored();
                     if (have.indexOf(voiceId) < 0) { prefs.ready[voiceId] = false; save(); throw new Error('modelo ausente'); }
                 }
-                return m.TtsSession.create({ voiceId });
+                const s = await m.TtsSession.create({ voiceId }); s.ddStretch = ESTICA[voiceId] || 1.2; return s;
             }).catch((e) => { delete sessions[voiceId]; throw e; });
         }
         return sessions[voiceId];
@@ -79,7 +92,7 @@
             worker.onmessage = (ev) => { const p = espera.get(ev.data.id); if (!p) return; espera.delete(ev.data.id); clearTimeout(p.t); if (ev.data.blob) p.ok(ev.data.blob); else desistir(ev.data.error); };
             worker.onerror = (e) => desistir((e && e.message) || 'erro no worker');
         }
-        return new Promise((ok, no) => { const id = ++pedido; espera.set(id, { ok, no, t: setTimeout(() => desistir('worker sem resposta'), 30000) }); worker.postMessage({ id, voiceId, text }); });
+        return new Promise((ok, no) => { const id = ++pedido; espera.set(id, { ok, no, t: setTimeout(() => desistir('worker sem resposta'), 30000) }); worker.postMessage({ id, voiceId, text, stretch: ESTICA[voiceId] || 1.2 }); });
     }
     async function gerar(voiceId, text) {
         if (!semWorker && !window.DD_NEURAL_FACTORY) { try { return await noWorker(voiceId, text); } catch (e) { /* tenta na própria página */ } }
@@ -115,12 +128,15 @@
     }
     async function speak(text, lang, rate, onProg) {
         const my = ++tok;
+        const voz = voiceOf(lang);
         let url;
         try { url = await synth(text, lang); } catch (e) { fail(lang, e); return 'fallback'; }
         if (my !== tok) return 'cancel';
         return new Promise((res) => {
             const a = new Audio(url);
-            a.playbackRate = rate || 1; a.preservesPitch = true;
+            a.preservesPitch = true;
+            const ajustar = () => { a.defaultPlaybackRate = a.playbackRate = Math.min(4, Math.max(0.1, (rate || 1) * fator(text.length, a.duration, voz))); };
+            a.onloadedmetadata = ajustar;
             const c = { a, res, timer: 0 };
             cur = c;
             const done = (r) => { clearInterval(c.timer); if (cur === c) cur = null; res(r); };
@@ -128,6 +144,7 @@
             const cum = new Float32Array(text.length + 1);
             for (let i = 0; i < text.length; i++) cum[i + 1] = cum[i] + 1 + (PW[text[i]] || 0);
             a.onplay = () => {
+                if (a.readyState < 1) a.playbackRate = Math.max(0.1, (rate || 1) * fator(0, 0, voz));
                 clearInterval(c.timer);
                 c.timer = setInterval(() => {
                     if (!onProg || !a.duration) return;
@@ -177,11 +194,11 @@
             // ele grava sem esperar e a leitura seguinte não acha o arquivo.
             delete sessions[id];
             sessions[id] = m.TtsSession.create({ voiceId: id, progress: (p) => { const pc = p && p.total ? Math.round(p.loaded / p.total * 100) : 0; if (pc !== last) { last = pc; busy[lang] = { text: t('downloading') + ' ' + pc + '%' }; render(); } } });
-            await sessions[id];
+            (await sessions[id]).ddStretch = ESTICA[id] || 1.2;
             prefs.ready[id] = true; prefs[lang].on = true; failed[lang] = false; save();
             busy[lang] = { text: t('loading') }; render();
             const url = await synth(SAMPLE[lang], lang);       // confere que funciona e já fala uma amostra
-            const a = new Audio(url); a.play().catch(() => {});
+            const a = new Audio(url); a.onloadedmetadata = () => { a.playbackRate = fator(SAMPLE[lang].length, a.duration, id); }; a.play().catch(() => {});
         } catch (e) {
             errs[lang] = String(e && e.message ? e.message : e);
             delete sessions[id];
@@ -225,5 +242,5 @@
     }
     D.on('lang', render);
     render();
-    window.__ddVoz = { prefs: () => prefs, synth, active, download, VOICES, get cur() { return cur; }, get errs() { return errs; }, get failed() { return failed; } };
+    window.__ddVoz = { fator, PPM, prefs: () => prefs, synth, active, download, VOICES, get cur() { return cur; }, get errs() { return errs; }, get failed() { return failed; } };
 })();

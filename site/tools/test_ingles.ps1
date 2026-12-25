@@ -163,7 +163,7 @@ $test = @'
       ok('7c reabrir recupera as traduções salvas', Object.keys(lab().doc.tr).length === lab().doc.paras.length, Object.keys(lab().doc.tr).length + '');
       var spd = Array.prototype.map.call($('speed-select').options, function (o) { return o.value; }).join(',');
       var spdExp = []; for (var si = 1; si <= 30; si++) spdExp.push(String(si / 10));
-      ok('V1 o menu de velocidade do site vai de 0,1 a 3 em passos de 0,1 (30 opções)', spd === spdExp.join(','), spd.slice(0, 60) + '...');
+      ok('V1 menu de velocidade: quatro níveis de ritmo e o ajuste fino de 0,1 a 3 (30 opções)', spd === ['0.85', '1', '1.2', '1.4'].concat(spdExp).join(','), spd.slice(0, 60) + '...');
       var fsCalls = 0; document.documentElement.requestFullscreen = function () { fsCalls++; return Promise.resolve(); };
       var f11 = new KeyboardEvent('keydown', { key: 'F11', bubbles: true, cancelable: true }); window.dispatchEvent(f11);
       var fsShell = fsCalls;

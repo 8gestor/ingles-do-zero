@@ -35,7 +35,11 @@
     const bSwap = el('button', 'lg-b lg-swap', '⇄');
     const bRate = el('select', 'lg-b lg-rate'), bMin = el('button', 'lg-b', 'A−'), bMax = el('button', 'lg-b', 'A+'), bOff = el('button', 'lg-b lg-off', '✕');
     [bPrev, bPlay, bNext, bSwap, bMin, bMax, bOff].forEach((b) => { b.type = 'button'; });
-    RATES.forEach((v) => { const o = document.createElement('option'); o.value = String(v); bRate.appendChild(o); });
+    const NIVEIS = [[0.85, 'Devagar', 'Slow'], [1, 'Estudo', 'Study'], [1.2, 'Natural', 'Natural'], [1.4, 'Rápido', 'Fast']];
+    const niveis = document.createElement('optgroup'), fino = document.createElement('optgroup');
+    NIVEIS.forEach(([v]) => { const o = document.createElement('option'); o.value = String(v); niveis.appendChild(o); });
+    RATES.forEach((v) => { const o = document.createElement('option'); o.value = String(v); fino.appendChild(o); });
+    bRate.append(niveis, fino);
     bar.append(bPrev, bPlay, bNext, el('span', 'lg-gap'), bSwap, bRate, bMin, bMax, bOff);
     const lnPrev = el('div', 'lg-ctx lg-prev'), main = el('div', 'lg-main'), sub = el('div', 'lg-sub'), lnNext = el('div', 'lg-ctx lg-next');
     main.id = 'lb-leg-main'; sub.id = 'lb-leg-sub';
@@ -155,7 +159,12 @@
         bPrev.title = bPrev.ariaLabel = t('prev'); bNext.title = bNext.ariaLabel = t('next');
         const pl = D.tts.playing;
         bPlay.textContent = pl ? '❚❚' : '▶'; bPlay.title = bPlay.ariaLabel = pl ? t('pause') : t('play');
-        { const sel = bRate, near = RATES.reduce((b, x) => (Math.abs(x - D.state.rate) < Math.abs(b - D.state.rate) ? x : b), RATES[0]); Array.prototype.forEach.call(sel.options, (o) => { o.textContent = String(o.value).replace('.', D.state.readLang === 'en' ? '.' : ',') + '×'; }); sel.value = String(near); sel.title = sel.ariaLabel = t('speed'); }
+        { const sel = bRate, en = D.state.readLang === 'en', num = (v) => String(v).replace('.', en ? '.' : ',') + '×';
+          const near = [0.85, 1.2, 1.4].includes(D.state.rate) ? D.state.rate : RATES.reduce((b, x) => (Math.abs(x - D.state.rate) < Math.abs(b - D.state.rate) ? x : b), RATES[0]);
+          niveis.label = en ? 'Pace' : 'Ritmo'; fino.label = en ? 'Fine tune' : 'Ajuste fino';
+          NIVEIS.forEach((n, k) => { niveis.children[k].textContent = (en ? n[2] : n[1]) + ' · ' + num(n[0]); });
+          Array.prototype.forEach.call(fino.children, (o) => { o.textContent = num(o.value); });
+          sel.value = String(near); sel.title = sel.ariaLabel = t('speed'); }
         bSwap.title = bSwap.ariaLabel = t('swap');
         bMin.title = bMin.ariaLabel = t('smaller'); bMax.title = bMax.ariaLabel = t('bigger'); bOff.title = bOff.ariaLabel = t('off');
         dock.setAttribute('aria-label', t('group'));

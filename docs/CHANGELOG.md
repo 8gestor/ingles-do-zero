@@ -1,6 +1,13 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-25 · Ritmo da narração com voz neural (app de hoje)
+
+- **Relato do autor:** narração rápida demais, sobretudo em textos maiores. Medido no Chrome do autor a 1× (palavras/min): Ryan 244–260, Lessac 180–233, Faber 158–189.
+- **Mudança:** com a voz neural, 1× passa a ser cerca de **130 palavras/min** para qualquer voz e tamanho de frase. Parte na geração (`ddStretch` sobre `length_scale`, linha marcada `dd:` em `piper-tts-web.js`), o resto na reprodução, medindo cada áudio (`ingles-voz.js`, `fator`).
+- **Menus de velocidade (casca e legenda):** quatro níveis no topo (Devagar 0,85× ≈110, Estudo 1× ≈130, Natural 1,2× ≈155, Rápido 1,4× ≈180) e o ajuste fino de 0,1× a 3× mantido. A voz do navegador e o app novo (`/novo/`) não mudaram.
+- **Conferir:** baterias do app de hoje, fluidez, sincronia, personagens e dispositivos com "tudo certo". **Falta ouvir com a voz real** e medir o tempo de geração (tende a aumentar).
+
 ## 2026-12-24 · Teleprompter: a esteira volta a deslizar; voz neural fora do processo da tela
 
 - **Pedido do autor:** "ainda apresenta muito defeito"; travamento da esteira e sincronia.
