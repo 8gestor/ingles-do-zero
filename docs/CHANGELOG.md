@@ -1,6 +1,10 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-25 · Desfeito o ajuste de ritmo da voz neural
+
+- **Motivo (autor):** voz robotizada e o inglês "parece bêbado". O áudio era reproduzido a 0,5–0,7×, e a voz Ryan comprime frases acima de ~150 caracteres. O site voltou ao comportamento anterior (a entrada abaixo fica como registro).
+
 ## 2026-12-25 · Ritmo da narração com voz neural (app de hoje)
 
 - **Relato do autor:** narração rápida demais, sobretudo em textos maiores. Medido no Chrome do autor a 1× (palavras/min): Ryan 244–260, Lessac 180–233, Faber 158–189.

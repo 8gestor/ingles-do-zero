@@ -5,7 +5,7 @@
 let lib = null;
 const sessions = {};
 let chain = Promise.resolve();
-async function gerar(voiceId, text, stretch) {
+async function gerar(voiceId, text) {
     if (!lib) {
         self.__ORT_URL = new URL('../vendor/piper/ort.min.js', import.meta.url).href;      // um worker não lê o importmap da página
         lib = await import('../vendor/piper/piper-tts-web.js');
@@ -14,11 +14,9 @@ async function gerar(voiceId, text, stretch) {
         if ((await lib.stored()).indexOf(voiceId) < 0) throw new Error('modelo ausente');     // nunca baixar escondido
         sessions[voiceId] = lib.TtsSession.create({ voiceId }).catch((e) => { delete sessions[voiceId]; throw e; });
     }
-    const s = await sessions[voiceId];
-    s.ddStretch = stretch || 1;
-    return s.predict(text);
+    return (await sessions[voiceId]).predict(text);
 }
 self.onmessage = (ev) => {
-    const { id, voiceId, text, stretch } = ev.data;
-    chain = chain.then(() => gerar(voiceId, text, stretch)).then((blob) => self.postMessage({ id, blob }), (e) => self.postMessage({ id, error: String((e && e.message) || e) }));
+    const { id, voiceId, text } = ev.data;
+    chain = chain.then(() => gerar(voiceId, text)).then((blob) => self.postMessage({ id, blob }), (e) => self.postMessage({ id, error: String((e && e.message) || e) }));
 };

@@ -312,8 +312,6 @@ $test = @'
       W().__ddVoz.cur.a.dispatchEvent(new Event('ended'));   // (o relógio virtual não termina o áudio de verdade)
       var adv = await until(function () { return D().tts.cursor && D().tts.cursor.s > cs0; }, 6000);
       ok('G7 ao terminar uma frase segue para a próxima', adv, cs0 + ' → ' + JSON.stringify(D().tts.cursor));
-      var F = W().__ddVoz.fator, f1 = F(90, 4.16, 'v1'), f2 = F(359, 15.6, 'v2'), f3 = F(5, 0.4, 'v1');
-      ok('G6b ritmo: frase média e longa ficam perto de 130 palavras por minuto; a curta usa a média da voz', Math.abs(90 / 4.16 * f1 - 130 * 5.3 / 60) < 0.1 && Math.abs(359 / 15.6 * f2 - 130 * 5.3 / 60) < 0.1 && f3 === f1, [f1, f2, f3].join(' | '));
       post({ type: 'tts-toggle' }); await wait(400);
       ok('G8 parar interrompe o áudio', D().tts.playing === false);
       // palavra avulsa
@@ -1110,7 +1108,7 @@ $test = @'
       var arR1 = D().state.rate; arDown.click(); var arR2 = D().state.rate;
       for (var arw = 0; arw < 40; arw++) arUp.click(); var arMax = D().state.rate;
       for (var arz = 0; arz < 60; arz++) arDown.click(); var arMin = D().state.rate;
-      var arLeg = idoc().querySelector('#lb-legenda .lg-rate'), arLegVals = arLeg ? Array.prototype.map.call(arLeg.querySelectorAll('optgroup:last-child option'), function (o) { return o.value; }) : [];
+      var arLeg = idoc().querySelector('#lb-legenda .lg-rate'), arLegVals = arLeg ? Array.prototype.map.call(arLeg.options, function (o) { return o.value; }) : [];
       ok('AR5 velocidade de 0,1 em 0,1 de 0,1x a 3x: + e − do teleprompter andam um décimo (1 -> 1,5 -> 1,4), param em 3 e em 0,1, e a legenda lista 30 valores', arR1 === Math.round((arR0 + 0.5) * 10) / 10 && arR2 === Math.round((arR1 - 0.1) * 10) / 10 && arMax === 3 && arMin === 0.1 && arLegVals.length === 30 && arLegVals[0] === '0.1' && arLegVals[29] === '3', arR0 + ' -> ' + arR1 + ' -> ' + arR2 + ' | max=' + arMax + ' min=' + arMin + ' | legenda=' + arLegVals.length);
       D().stopTts(); post({ type: 'rate', value: 1 }); D().setMode('single'); post({ type: 'readlang', value: 'pt' }); post({ type: 'audiolang', value: 'pt' }); await wait(300);
       D().$('lb-back').click(); await wait(300);

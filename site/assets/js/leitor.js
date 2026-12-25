@@ -61,7 +61,7 @@ function syncAll() {
 function refreshControls() {
     document.body.className = settings.theme + '-mode' + (document.body.classList.contains('imersivo') ? ' imersivo' : '');     // trocar opção no teleprompter não traz a casca de volta
     document.documentElement.dataset.face = settings.face;     // o menu lateral acompanha a fonte do texto
-    document.getElementById('speed-select').value = String([0.85, 1.2, 1.4].includes(settings.rate) ? settings.rate : SPEEDS.reduce((a, b) => (Math.abs(b - settings.rate) < Math.abs(a - settings.rate) ? b : a)));
+    document.getElementById('speed-select').value = String(SPEEDS.reduce((a, b) => (Math.abs(b - settings.rate) < Math.abs(a - settings.rate) ? b : a)));
     document.documentElement.lang = settings.readLang === 'en' ? 'en' : 'pt-BR';
     document.getElementById('font-display').innerText = settings.font + ' px';
     applyUiLang();
