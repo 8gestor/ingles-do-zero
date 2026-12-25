@@ -151,18 +151,19 @@
     /* ------------------------------------------------------------ a linha corrida */
     const active = () => D.state.mode === 'tele' && !!D.doc && !D.$('lb-reader').hidden;
     // x (no track) do centro da palavra k que deve ficar no ponto de leitura; antes da 1ª palavra, o começo da linha fica nele
-    function target(k) {
+    function target(k, deslizando) {
         const vw = view.clientWidth;
         if (!words.length) return vw * READ_AT;
         if (k < 0 || !words[k]) return vw * READ_AT - words[0].el.offsetLeft;
         const c = (i) => words[i].el.offsetLeft + words[i].el.offsetWidth / 2;
         // alvo = meio caminho entre esta palavra e a próxima: durante a fala da palavra a linha desliza até lá, então ela fica centrada em média
-        return vw * READ_AT - (words[k + 1] ? (c(k) + c(k + 1)) / 2 : c(k));
+        const f = deslizando ? 0.7 : 0.5;      // deslizando, a esteira chega atrasada: mira mais adiante para a palavra falada ficar no traço
+        return vw * READ_AT - (words[k + 1] ? c(k) + (c(k + 1) - c(k)) * f : c(k));
     }
     // dur (ms) = deslize contínuo e linear até o alvo, no ritmo da fala; sem dur, a animação padrão (entrada de frase, redimensionar)
     function place(k, dur) {
         track.style.transition = dur ? 'transform ' + dur + 'ms linear' : '';
-        track.style.transform = 'translateX(' + Math.round(target(k)) + 'px)';
+        track.style.transform = 'translateX(' + Math.round(target(k, !!dur)) + 'px)';
     }
     // modo: 'slide' = frase nova entra pela direita; 'carry' = a frase que já aparecia à direita como prévia vira a atual e a linha segue contínua; 'stay' = só repinta
     function paintLine(text, lang, mode, nextText) {

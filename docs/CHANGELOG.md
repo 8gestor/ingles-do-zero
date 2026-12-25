@@ -1,6 +1,12 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-25 · Teleprompter: palavra marcada mais perto do traço (publicado)
+
+- Medido no Chrome do autor (1920 px): centro da palavra marcada em média 63 px à direita do traço (10%: -45; 90%: +177); sobre o traço em 60% do tempo.
+- Durante o deslize a esteira mira 70% do caminho até a próxima palavra (antes 50%). Parada ou explorando com as setas, como antes. Teste Z1 ajustado de propósito.
+- Espera até a voz começar, medida após publicar as partes: 8,6 s (PT) e 3,1 s (EN), antes 29 s e 17 s.
+
 ## 2026-12-25 · Voz neural começa pela primeira parte (publicado)
 
 - Depois de publicar as partes, a primeira geração no Chrome do autor esperou 29 s e 17 s (causa não confirmada). Com o modelo carregado: partes 2,5 + 3,1 + 2,0 s.

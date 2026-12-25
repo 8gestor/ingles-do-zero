@@ -931,7 +931,7 @@ $test = @'
         if (!znow) { zerr.push('sem palavra em ' + zi); continue; }
         var zr = znow.getBoundingClientRect(), zv = zview.getBoundingClientRect();
         var znext = idoc().querySelectorAll('#lb-tele-line .tl-w')[zk + 1], zstep = znext ? Math.abs((znext.getBoundingClientRect().left + znext.getBoundingClientRect().width / 2) - (zr.left + zr.width / 2)) / 2 : 0;
-        zerr.push(Math.max(0, Math.abs((zr.left + zr.width / 2) - (zv.left + zv.width * 0.62)) - zstep));      // a linha mira o meio caminho até a próxima palavra: o erro é o que passa dessa meia passada
+        zerr.push(Math.max(0, Math.abs((zr.left + zr.width / 2) - (zv.left + zv.width * 0.62)) - zstep * 1.4));      // deslizando, a linha mira 70% do caminho até a próxima palavra (compensa o atraso medido no Chrome do autor): o erro é o que passa disso
       }
       var zmax = Math.max.apply(null, zerr.filter(function (x) { return typeof x === 'number'; }));
       ok('Z1 a palavra falada fica sempre no ponto de leitura (erro máximo de centragem em px) e o destaque nunca volta atrás, com voz em um idioma e legenda em outro', zerr.length > 8 && zerr.every(function (x) { return typeof x === 'number'; }) && zmax <= 2 && zmono, 'palavras=' + zerr.length + ' erro máx=' + zmax.toFixed(2) + 'px monótono=' + zmono);
