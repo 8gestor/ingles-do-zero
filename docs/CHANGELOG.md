@@ -1,6 +1,14 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-25 · Narração gravada da Primeira Noite (publicado)
+
+- Pedido do autor (narração o mais próximo do humano). A Primeira Noite de "Noites Brancas" foi gravada de antemão com voz sintética de IA (Kokoro-82M, Apache 2.0): Dora em português, Michael em inglês. Autor ouviu o piloto e aprovou.
+- 550 MP3 (um por frase, mono 64 kbps, 20 MB) e `indice.json` em `site/assets/audio/noites-brancas/`; módulo `ingles-gravado.js`. Só o arquivo da frase falada é baixado.
+- A frase é achada pelo texto exato; fora da gravação (ou com outra tradução) segue a voz de sempre. Nesse trecho vale no lugar das vozes por personagem (as cores continuam). Liga/desliga em Configurações.
+- Conferido no Chrome em servidor local: 275 de 275 frases com gravação em PT e EN, leitura contínua, teleprompter, troca de velocidade, parar, passagem para a Segunda Noite. Baterias com "tudo certo".
+- Gerado fora do repositório (`amostra-voz\app`: `piloto.mjs`, `fatiar.mjs`, `para-mp3.ps1`, este com o conversor do próprio Windows).
+
 ## 2026-12-25 · Teleprompter: palavra marcada mais perto do traço (publicado)
 
 - Medido no Chrome do autor (1920 px): centro da palavra marcada em média 63 px à direita do traço (10%: -45; 90%: +177); sobre o traço em 60% do tempo.

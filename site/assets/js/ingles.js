@@ -721,6 +721,11 @@
     // onProg(charIndex, length): posição da fala dentro do texto falado (evento da voz ou estimativa por tempo)
     // Fala uma frase: voz neural local (módulo ingles-voz.js) quando ativa; senão (ou se falhar) a voz do navegador.
     async function speakOne(text, lang, onProg, ahead, role) {
+        const gv = window.DDLab && window.DDLab.gravado;                 // trecho já narrado de antemão (ingles-gravado.js)
+        if (gv) {
+            const r = await gv.speak(text, lang, curRate(), onProg);
+            if (r !== 'fallback') return tts.restart ? (tts.restart = false, 'restart') : r;
+        }
         const nv = window.DDLab && window.DDLab.neural;
         if (nv && nv.active(lang)) {
             const r = await nv.speak(text, lang, state.rate * ((window.DDLab && window.DDLab.rateScale) || 1), onProg);
@@ -752,6 +757,8 @@
             if (k >= doc.paras[q].s.length) { q++; k = 0; if (q >= doc.paras.length) return null; }
             const x = state.audioLang === doc.lang ? doc.paras[q].s[k] : sentenceTr(q, k);
             if (x == null) return null;
+            const gv = window.DDLab && window.DDLab.gravado;
+            if (gv && gv.tem(x, state.audioLang)) return null;           // a gravação não passa pela fila do navegador
             if (/\p{L}|\p{N}/u.test(x)) return { text: x, lang: state.audioLang, p: q, s: k };
         }
         return null;
@@ -947,7 +954,10 @@
 
     function trechosDe(p, s, text, lang) {
         const c = window.DDLab && window.DDLab.cast;
-        return (c && c.split(p, s, text, lang)) || [{ a: 0, b: text.length, role: '' }];
+        const partes = c && c.split(p, s, text, lang), gv = window.DDLab && window.DDLab.gravado;
+        // frase gravada é um áudio só: não se divide por personagem (fica a cor de quem fala)
+        if (partes && gv && gv.tem(text, lang)) return [{ a: 0, b: text.length, role: (partes.find((x) => x.role !== 'narr') || partes[0]).role }];
+        return partes || [{ a: 0, b: text.length, role: '' }];
     }
     async function runTts(token) {
         let errors = 0, resume = null;

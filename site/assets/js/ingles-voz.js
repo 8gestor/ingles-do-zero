@@ -190,7 +190,8 @@
         while (n < 2 && pp < doc.paras.length) {
             if (ss >= doc.paras[pp].s.length) { pp++; ss = 0; continue; }
             const txt = lang === doc.lang ? doc.paras[pp].s[ss] : (doc.tr[pp] && doc.tr[pp][ss]);
-            if (txt && /\p{L}/u.test(txt)) setTimeout(() => { const cs = partes(txt); cs.forEach(([a, b]) => synth(cs.length === 1 ? txt : txt.slice(a, b).trim(), lang).catch(() => {})); }, 0);
+            const gravada = D.gravado && D.gravado.tem(txt, lang);        // já narrada: não gastar o aparelho gerando voz
+            if (txt && !gravada && /\p{L}/u.test(txt)) setTimeout(() => { const cs = partes(txt); cs.forEach(([a, b]) => synth(cs.length === 1 ? txt : txt.slice(a, b).trim(), lang).catch(() => {})); }, 0);
             n++; ss++;
         }
     });
