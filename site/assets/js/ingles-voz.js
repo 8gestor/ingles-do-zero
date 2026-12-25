@@ -85,6 +85,58 @@
         if (!semWorker && !window.DD_NEURAL_FACTORY) { try { return await noWorker(voiceId, text); } catch (e) { /* tenta na própria página */ } }
         const s = await session(voiceId); return s.predict(text);
     }
+    /* ------------------------------------------------------------------ frases longas em partes
+     * Há voz (Ryan) que comprime o áudio quando o texto passa de uns 150 caracteres. Geramos em partes, cortando na pontuação, e
+     * juntamos num só áudio com pausas entre elas. O som não é esticado: a 1× toca como foi gerado. */
+    const MAX = 120, PAUSA = { '.': 0.6, '!': 0.6, '?': 0.6, '…': 0.6, ';': 0.5, ':': 0.4, ',': 0.25, '—': 0.3, '–': 0.3 };
+    function partes(text) {
+        const out = [];
+        let ini = 0;
+        while (text.length - ini > MAX) {
+            const trecho = text.slice(ini, ini + MAX + 1);
+            let corte = 0;
+            for (const re of [/[.!?…;:]["”’)]?\s/g, /[,—–]["”’)]?\s/g, /\s/g]) {      // o último corte possível, do sinal mais forte ao simples espaço
+                let m; while ((m = re.exec(trecho))) if (m.index + m[0].length >= 25) corte = m.index + m[0].length;
+                if (corte) break;
+            }
+            if (!corte) break;
+            out.push([ini, ini + corte]); ini += corte;
+        }
+        out.push([ini, text.length]);
+        return out;
+    }
+    const pausaDe = (t) => { const m = /([.!?…;:,—–])["”’)]?\s*$/.exec(t); return m ? PAUSA[m[1]] : 0.1; };
+    // junta os WAV (PCM 16 bits mono, cabeçalho de 44 bytes, como o Piper entrega) e anota onde cada parte começa e termina
+    async function juntar(blobs, text, cortes) {
+        const bufs = [];
+        for (const b of blobs) bufs.push(await b.arrayBuffer());
+        const hz = new DataView(bufs[0]).getUint32(24, true);
+        const pausas = cortes.map(([a, b], i) => (i === cortes.length - 1 ? 0 : Math.round(pausaDe(text.slice(a, b)) * hz) * 2));
+        const total = bufs.reduce((n, b, i) => n + b.byteLength - 44 + pausas[i], 0);
+        const out = new Uint8Array(44 + total);
+        out.set(new Uint8Array(bufs[0], 0, 44));
+        const v = new DataView(out.buffer);
+        v.setUint32(4, 36 + total, true); v.setUint32(40, total, true);
+        const marcas = [];
+        let pos = 44;
+        bufs.forEach((b, i) => {
+            const t0 = (pos - 44) / 2 / hz;
+            out.set(new Uint8Array(b, 44), pos); pos += b.byteLength - 44;
+            marcas.push({ a: cortes[i][0], b: cortes[i][1], t0, t1: (pos - 44) / 2 / hz });
+            pos += pausas[i];                                  // zeros = silêncio
+        });
+        return { blob: new Blob([out], { type: 'audio/wav' }), marcas };
+    }
+    const marcasDe = new Map();      // url do áudio -> onde cada parte está
+    async function gerarFrase(voz, text) {
+        const cortes = partes(text);
+        if (cortes.length === 1) return URL.createObjectURL(await gerar(voz, text));
+        const blobs = [];
+        for (const [a, b] of cortes) blobs.push(await gerar(voz, text.slice(a, b).trim()));
+        const r = await juntar(blobs, text, cortes), url = URL.createObjectURL(r.blob);
+        marcasDe.set(url, r.marcas);
+        return url;
+    }
     // fila única (um modelo por vez) + cache das últimas frases
     let chain = Promise.resolve();
     const cache = new Map();
@@ -92,11 +144,11 @@
         const k = voiceOf(lang) + '|' + text;
         if (cache.has(k)) return cache.get(k);
         const voz = voiceOf(lang);
-        const p = chain.then(async () => URL.createObjectURL(await gerar(voz, text)));
+        const p = chain.then(() => gerarFrase(voz, text));
         chain = p.catch(() => {});
         cache.set(k, p);
         p.catch(() => cache.delete(k));
-        if (cache.size > 30) { const old = cache.keys().next().value; const op = cache.get(old); cache.delete(old); op.then((u) => URL.revokeObjectURL(u)).catch(() => {}); }
+        if (cache.size > 30) { const old = cache.keys().next().value; const op = cache.get(old); cache.delete(old); op.then((u) => { marcasDe.delete(u); URL.revokeObjectURL(u); }).catch(() => {}); }
         return p;
     }
 
@@ -131,8 +183,12 @@
                 clearInterval(c.timer);
                 c.timer = setInterval(() => {
                     if (!onProg || !a.duration) return;
-                    const target = Math.min(1, a.currentTime / a.duration) * cum[text.length];
-                    let lo = 0, hi = text.length - 1;
+                    // em partes: a marcação se apoia no começo e no fim reais de cada uma (na pausa fica na última palavra dita)
+                    const ms = marcasDe.get(url), now = a.currentTime;
+                    let ini = 0, fim = text.length, t0 = 0, t1 = a.duration;
+                    if (ms) for (const m of ms) if (now >= m.t0) { ini = m.a; fim = m.b; t0 = m.t0; t1 = m.t1; }
+                    const target = cum[ini] + Math.min(1, (now - t0) / (t1 - t0)) * (cum[fim] - cum[ini]) - 0.01;
+                    let lo = ini, hi = fim - 1;
                     while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid + 1] > target) hi = mid; else lo = mid + 1; }
                     onProg(lo, text.length);
                 }, 40);
@@ -225,5 +281,5 @@
     }
     D.on('lang', render);
     render();
-    window.__ddVoz = { prefs: () => prefs, synth, active, download, VOICES, get cur() { return cur; }, get errs() { return errs; }, get failed() { return failed; } };
+    window.__ddVoz = { partes, juntar, prefs: () => prefs, synth, active, download, VOICES, get cur() { return cur; }, get errs() { return errs; }, get failed() { return failed; } };
 })();

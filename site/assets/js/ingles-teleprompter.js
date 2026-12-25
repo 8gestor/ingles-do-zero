@@ -271,7 +271,7 @@
             cpsEst = 0.7 * cpsEst + 0.3 * Math.min(0.022, Math.max(0.007, sample));
         }
         lastArr = now;
-        place(k, Math.min(1400, Math.max(260, 1.35 * (words[k].e - words[k].s + 1) / cpsEst)));   // um pouco mais longo que a palavra: a esteira ainda anda quando chega o próximo aviso
+        place(k, Math.min(1400, Math.max(260, 1.12 * (words[k].e - words[k].s + 1) / cpsEst)));   // um pouco mais longo que a palavra: a esteira ainda anda quando chega o próximo aviso
     }
     function render() {
         const doc = D.doc;

@@ -312,6 +312,11 @@ $test = @'
       W().__ddVoz.cur.a.dispatchEvent(new Event('ended'));   // (o relógio virtual não termina o áudio de verdade)
       var adv = await until(function () { return D().tts.cursor && D().tts.cursor.s > cs0; }, 6000);
       ok('G7 ao terminar uma frase segue para a próxima', adv, cs0 + ' → ' + JSON.stringify(D().tts.cursor));
+      var longa = "I tell you what, I can't help coming here to-morrow, I am a dreamer; I have so little real life that I look upon such moments as this now, as so rare, that I cannot help going over such moments again in my dreams.";
+      var cs = W().__ddVoz.partes(longa);
+      ok('G6b frase longa é gerada em partes de até 120 caracteres, cortadas na pontuação, sem perder texto', cs.length > 1 && cs.every(function (c) { return c[1] - c[0] <= 120; }) && cs.map(function (c) { return longa.slice(c[0], c[1]); }).join('') === longa && /[;,.]\s$/.test(longa.slice(cs[0][0], cs[0][1])), JSON.stringify(cs));
+      var jt = await W().__ddVoz.juntar([wavBlob(400), wavBlob(300)], 'one; two', [[0, 5], [5, 8]]);
+      ok('G6c as partes viram um só áudio, com 0,5 s de pausa no ponto e vírgula', Math.abs(jt.marcas[1].t0 - 0.9) < 0.01 && Math.abs(jt.marcas[1].t1 - 1.2) < 0.01 && jt.blob.size === 44 + 9600 * 2, JSON.stringify(jt.marcas) + ' ' + jt.blob.size);
       post({ type: 'tts-toggle' }); await wait(400);
       ok('G8 parar interrompe o áudio', D().tts.playing === false);
       // palavra avulsa

@@ -1,6 +1,12 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-25 · Voz neural: frases longas em partes (publicado)
+
+- Frases acima de 120 caracteres são geradas em partes, cortadas na pontuação, e juntadas com pausas (vírgula 0,25 s; ; 0,5 s; ponto 0,6 s). Sem esticar o áudio. A marcação se apoia no início e no fim de cada parte.
+- Teleprompter: deslize por palavra de 1,35× para 1,12× a duração, para a palavra marcada ficar mais perto do traço.
+- Branch `fix/narracao-partes`. Publicado com autorização do autor.
+
 ## 2026-12-25 · Desfeito o ajuste de ritmo da voz neural
 
 - **Motivo (autor):** voz robotizada e o inglês "parece bêbado". O áudio era reproduzido a 0,5–0,7×, e a voz Ryan comprime frases acima de ~150 caracteres. O site voltou ao comportamento anterior (a entrada abaixo fica como registro).
