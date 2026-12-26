@@ -633,6 +633,32 @@
     let stableW = 0, settling = false, settleTimer = null;   // stableW: largura da página quando a posição foi aceita pela última vez
     const pageW = () => document.documentElement.clientWidth;
     function keepPlace(i) { const el = doc && paraEl(Math.max(0, Math.min(i | 0, doc.paras.length - 1))); if (el) el.scrollIntoView({ block: 'start' }); }
+    // Painéis que saem e voltam (leitura limpa) mudam a altura e a largura da página. A frase falada fica parada no mesmo ponto da tela: corrige só o
+    // quanto ela se deslocou DENTRO do documento (a rolagem do aluno e a da narração não entram na conta) e não "restaura" o começo do parágrafo.
+    let segurarAte = 0, seguraTimer = null;
+    function segurarTela(mudar) {
+        const alvo = () => (doc && !$('lb-reader').hidden && state.mode !== 'tele') ? (curSpan() || paraEl(firstVisible())) : null;
+        let el = alvo();
+        if (!el) { mudar(); return; }
+        const noDoc = (e) => e.getBoundingClientRect().top + window.scrollY;
+        let y = noDoc(el), sobra = 0;
+        const raiz = document.documentElement;
+        raiz.style.overflowAnchor = 'none';                 // senão o navegador compensa por conta própria e a correção entra em dobro
+        segurarAte = performance.now() + 900;
+        const corrigir = () => {
+            if (!el.isConnected) { el = alvo(); if (el) y = noDoc(el); return; }
+            const agora = noDoc(el), d = agora - y + sobra; y = agora;
+            if (Math.abs(d) < 1) { sobra = d; return; }
+            const antes = window.scrollY; window.scrollBy(0, d); sobra = d - (window.scrollY - antes);
+            if (window.scrollY <= 0) sobra = 0;             // no topo não há para onde rolar
+        };
+        clearInterval(seguraTimer);
+        mudar(); corrigir();
+        seguraTimer = setInterval(() => {
+            corrigir();
+            if (performance.now() > segurarAte) { clearInterval(seguraTimer); raiz.style.overflowAnchor = ''; }
+        }, 16);
+    }
     function settleAndKeep(keep) {
         settling = true; clearTimeout(settleTimer); clearTimeout(scrollTimer);
         let lastH = -1, still = 0, tries = 0;
@@ -640,7 +666,7 @@
             if (!doc || $('lb-reader').hidden) { settling = false; return; }
             const h = document.documentElement.scrollHeight;
             if (h === lastH) still++; else { still = 0; lastH = h; }
-            if (still >= 3 || ++tries > 30) { keepPlace(keep); stableW = pageW(); settling = false; return; }
+            if (still >= 3 || ++tries > 30) { if (performance.now() > segurarAte + 600) keepPlace(keep); stableW = pageW(); settling = false; return; }
             settleTimer = setTimeout(step, 80);
         };
         step();
@@ -1417,7 +1443,7 @@
         },
         needBoth(on) { wantBoth = !!on; if (wantBoth) pump(); else setStatus(); },
         setRate(v) { v = Number(v); if (v > 0 && v !== state.rate) { state.rate = v; restartCurrent(); } },
-        setMark, setWordAt, stepSentence, sentenceTr, state, on, emit, importers, $, translateText, pickVoice, startTts, stopTts, paraEl, firstVisible, postParent, trSentence, other, langName, nf, tx, LANG_TAG,
+        segurarTela, setMark, setWordAt, stepSentence, sentenceTr, state, on, emit, importers, $, translateText, pickVoice, startTts, stopTts, paraEl, firstVisible, postParent, trSentence, other, langName, nf, tx, LANG_TAG,
         get doc() { return doc; }, tts,
         db: { get: dbGet, put: dbPut, all: dbAll, del: dbDel },
         renderDocs, setStatus, ensureTr, flush, looksVerse, setMode, MODES, repaintAll, importFile, saveMeta, openDoc, delRange: dbDelRange, addText: (title, text) => importFile(new File([text], (title || 'texto') + '.txt', { type: 'text/plain' }))

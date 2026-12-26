@@ -35,17 +35,24 @@
         e.textContent = D.tx('limpoDica') || ''; document.body.appendChild(e);
         setTimeout(() => { if (e.parentNode) e.parentNode.removeChild(e); }, 3000);
     }
+    const segurar = (mudar) => (D.segurarTela ? D.segurarTela(mudar) : mudar());      // o texto não pula quando os painéis saem e voltam
     function ligar() {
         t = null;
         if (limpo || !podeLimpar()) return;
-        limpo = true; document.body.classList.add('lb-limpo');
-        if (D.state.mode !== 'tele') D.postParent({ type: 'dd-lab-immersive', on: true });      // no teleprompter o site pai já está limpo (ele cuida disso)
+        limpo = true;
+        segurar(() => {
+            document.body.classList.add('lb-limpo');
+            if (D.state.mode !== 'tele') D.postParent({ type: 'dd-lab-immersive', on: true });      // no teleprompter o site pai já está limpo (ele cuida disso)
+        });
         dica();
     }
     function desligar() {
         if (!limpo) return;
-        limpo = false; document.body.classList.remove('lb-limpo');
-        if (D.state.mode !== 'tele') D.postParent({ type: 'dd-lab-immersive', on: false });
+        limpo = false;
+        segurar(() => {
+            document.body.classList.remove('lb-limpo');
+            if (D.state.mode !== 'tele') D.postParent({ type: 'dd-lab-immersive', on: false });
+        });
     }
     function armar(ms) { clearTimeout(t); t = null; if (podeLimpar()) t = setTimeout(ligar, ms || ESPERA); }
     function parar() { clearTimeout(t); t = null; desligar(); }

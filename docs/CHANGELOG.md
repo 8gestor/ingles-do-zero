@@ -1,6 +1,11 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-25 · Página corrida não volta mais durante a narração
+
+- Relato do autor: o texto ficava voltando atrás. Causa: a leitura limpa esconde e mostra os painéis; a moldura muda de largura e o núcleo "restaurava" o começo do parágrafo; a barra de estudo também encolhia e empurrava o texto.
+- `DDLab.segurarTela`: nesses momentos a frase falada fica no mesmo ponto da tela. Medido no Chrome em servidor local: diferença de até 1 px em 7 trocas.
+
 ## 2026-12-25 · Narração gravada da Primeira Noite (publicado)
 
 - Pedido do autor (narração o mais próximo do humano). A Primeira Noite de "Noites Brancas" foi gravada de antemão com voz sintética de IA (Kokoro-82M, Apache 2.0): Dora em português, Michael em inglês. Autor ouviu o piloto e aprovou.
