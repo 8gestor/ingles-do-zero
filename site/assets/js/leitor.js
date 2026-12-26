@@ -14,7 +14,7 @@ const THEMES = [
     { id: 'sepia', label: 'Sépia' }
 ];
 const DEFAULTS = {
-    theme: 'paper', font: 19, face: 'serif', margin: 'medium', align: 'left', rate: 1.0,
+    theme: 'paper', font: 19, face: 'serif', margin: 'medium', align: 'justify', rate: 1.0,
     readLang: 'pt', audioLang: 'pt', voices: { pt: '', en: '' }
 };
 const SETTINGS_KEY = 'dd-settings';
@@ -28,6 +28,7 @@ const WPM_READ = { pt: 230, en: 230 };                                 // palavr
 let settings = Object.assign({}, DEFAULTS);
 try { settings = Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { /* sem storage */ }
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* ignora */ } }
+if (!settings.livro) { settings.align = 'justify'; settings.livro = 1; saveSettings(); }     // página de livro: justifica uma única vez quem já tinha preferências; o painel Aa continua mandando
 
 let labHud = null;           // dados do documento aberto na Biblioteca (páginas, palavras, avanço)
 

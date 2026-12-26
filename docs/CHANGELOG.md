@@ -1,6 +1,11 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-26 · Texto em formato de livro
+
+- Pedido do autor: ler como num livro. Parágrafos com recuo na primeira linha e sem espaço entre eles, capítulos centralizados, texto justificado com hifenização no idioma do texto.
+- O padrão passa a ser justificado; quem já tinha preferências é justificado uma vez e pode voltar a "Esquerda" no painel Aa. Versos, "lado a lado" e teleprompter não mudam.
+
 ## 2026-12-25 · Página corrida não volta mais durante a narração
 
 - Relato do autor: o texto ficava voltando atrás. Causa: a leitura limpa esconde e mostra os painéis; a moldura muda de largura e o núcleo "restaurava" o começo do parágrafo; a barra de estudo também encolhia e empurrava o texto.

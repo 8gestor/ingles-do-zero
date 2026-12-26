@@ -67,6 +67,11 @@ body:not(.paper-mode) #lb-title { border-bottom: 1px solid var(--lb-line); }
 .lab h1 { font-size: 1.5rem; margin-bottom: 8px; padding-bottom: 0; overflow-wrap: anywhere; }
 .lb-doc-meta { font-family: var(--font-tech); font-size: 0.7rem; color: var(--c-dim); margin-bottom: 28px; }
 .lb-para { overflow-wrap: break-word; }
+/* página de livro: parágrafos seguidos com recuo na primeira linha e títulos de capítulo centralizados.
+   Alinhamento e hifenização continuam vindo do painel Aa (papel.css). Versos e "lado a lado" ficam como estavam. */
+body:not(.lb-side-open) #lb-text p.lb-para:not(.lb-verse) { margin: 0; text-indent: 1.5em; }
+body:not(.lb-side-open) #lb-text p.lb-para:first-child, body:not(.lb-side-open) #lb-text .lb-head + p.lb-para, #lb-text p.lb-para[data-quem] { text-indent: 0; }
+#lb-text h2.lb-head { text-align: center; margin: 2.4em 0 1.2em; }
 .lb-big .lb-para { content-visibility: auto; contain-intrinsic-size: auto 6em; }   /* texto longo: só o que está na tela é desenhado (rolagem leve) */   /* só o que está na tela é desenhado: rolagem leve em texto longo */
 .lb-para.speaking { content-visibility: visible; }   /* o parágrafo narrado sempre tem medidas reais (faixa e marca da palavra) */
 .lab h2.lb-head { font-size: 1.15rem; text-transform: none; letter-spacing: 0; margin: 1.8em 0 0.7em; }

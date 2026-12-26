@@ -567,9 +567,10 @@
         if (!el || !doc) return;
         const p = doc.paras[i], tr = doc.tr[i], toOther = state.readLang !== doc.lang;
         el.textContent = '';
+        el.lang = LANG_TAG[state.side ? doc.lang : state.readLang];     // a hifenização do texto justificado segue o idioma do texto
         if (state.side && p.t !== 'h') {          // lado a lado: original à esquerda (frases clicáveis e narradas) e tradução à direita
             const colL = document.createElement('span'), colR = document.createElement('span');
-            colL.className = 'lb-col lb-col-src'; colR.className = 'lb-col lb-col-tr' + (tr ? '' : ' pending');
+            colL.className = 'lb-col lb-col-src'; colR.className = 'lb-col lb-col-tr' + (tr ? '' : ' pending'); colR.lang = LANG_TAG[other(doc.lang)];
             p.s.forEach((src, k) => { const sp = document.createElement('span'); sp.className = 'lb-s'; sp.dataset.k = String(k); sp.textContent = src; colL.append(sp, ' '); });
             if (tr) tr.forEach((x, k) => { const tsp = document.createElement('span'); tsp.className = 'lb-t'; tsp.dataset.k = String(k); tsp.textContent = x; colR.append(tsp, p.t === 'v' ? '\n' : ' '); });
             el.append(colL, colR);
