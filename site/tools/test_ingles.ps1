@@ -52,7 +52,7 @@ $test = @'
       ok('1a o menu tem as seções ESTUDO DE INGLÊS e AJUDA (nessa ordem, no fim)', cats.slice(-2).join('|') === 'ESTUDO DE INGLÊS|AJUDA', cats.slice(-2).join(' | '));
       var links = document.querySelectorAll('.chapter-link');
       var nomes = Array.prototype.map.call(links, function (a) { return a.textContent.trim(); }).join(' | ');
-      ok('1b o menu lateral tem as seções do estudo (Biblioteca, Leitor / Subir PDF, Progresso, Vocabulário, Configurações) e o Manual', links.length === 6 && nomes === 'Biblioteca | Leitor / Subir PDF | Progresso | Vocabulário | Configurações | Manual da Biblioteca', nomes);
+      ok('1b o menu lateral tem só a Biblioteca e o Manual', links.length === 2 && nomes === 'Biblioteca | Manual da Biblioteca', nomes);
       ok('1c a Biblioteca abre sozinha ao entrar no site', /ingles\.html/.test(ifr().src), ifr().src.slice(-12));
       await until(function () { return ifr().contentWindow.__ddLab; }, 8000);
       ok('1d abre a página no quadro', !!lab(), ifr().src.slice(-12));

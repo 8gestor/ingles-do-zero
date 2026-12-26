@@ -1,6 +1,10 @@
 # Registro de evolução (CHANGELOG)
 
 > Uma entrada por dia de trabalho, da mais nova para a mais antiga. Escreva **o que mudou, por quê e como conferir**. Mantém o autor e o Claude sem precisar reler conversas antigas.
+## 2026-12-26 · Menu simplificado
+
+- Pedido do autor: menu lateral só com Biblioteca e Manual. Saíram do menu Leitor/Subir PDF, Progresso, Vocabulário e Configurações. Código e dados continuam; para voltar, uma linha em `sumario.js`.
+
 ## 2026-12-26 · Texto em formato de livro
 
 - Pedido do autor: ler como num livro. Parágrafos com recuo na primeira linha e sem espaço entre eles, capítulos centralizados, texto justificado com hifenização no idioma do texto.

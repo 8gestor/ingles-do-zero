@@ -443,16 +443,14 @@ $test = @'
       var abHas = function (pane, id) { var e = abd.getElementById(id), p2 = abd.getElementById('lb-pane-' + pane); return !!e && !!p2 && p2.contains(e); };
       var abVis = function () { return abN.filter(function (k) { return !abd.getElementById('lb-pane-' + k).hidden; }).join(','); };
       var abTit = function () { return abd.getElementById('lb-title').textContent; };
-      ok('AB1 o menu lateral tem as 5 seções + o manual, e a página não tem mais barra de abas', abLinks.length === 6 && !abd.getElementById('lb-tabs') && !abd.querySelector('.lb-tab'), abLinks.length + ' links');
-      ok('AB2 nomes pedidos no menu: BIBLIOTECA, LEITOR / SUBIR PDF, PROGRESSO, VOCABULÁRIO, CONFIGURAÇÕES', Array.prototype.slice.call(abLinks, 0, 5).map(function (a) { return a.textContent.trim().toUpperCase(); }).join('|') === 'BIBLIOTECA|LEITOR / SUBIR PDF|PROGRESSO|VOCABULÁRIO|CONFIGURAÇÕES');
+      ok('AB1 o menu lateral tem só a Biblioteca e o manual, e a página não tem barra de abas', abLinks.length === 2 && !abd.getElementById('lb-tabs') && !abd.querySelector('.lb-tab'), abLinks.length + ' links');
       ok('AB3 os blocos estão na seção certa: biblioteca (docs, livro da semana), subir (envio), progresso (sessão do dia, estatísticas), vocabulário, configurações (tradução, voz, voz neural, conta, backup)',
         abHas('lib', 'lb-docs') && abHas('lib', 'lb-week') && abHas('up', 'lb-drop') && abHas('up', 'lb-file') && abHas('prog', 'lb-sess') && abHas('prog', 'lb-prog') && abHas('vocab', 'lb-vocab') &&
         abHas('cfg', 'lb-engine') && abHas('cfg', 'lb-voice') && abHas('cfg', 'lb-neural') && abHas('cfg', 'lb-sync') && abHas('cfg', 'lb-backup'));
       var abOk = true, abNomes = ['Biblioteca', 'Leitor / Subir PDF', 'Progresso', 'Vocabulário', 'Configurações'];
-      for (var abi = 0; abi < 5; abi++) { abLinks[abi].click(); await wait(200); if (abVis() !== abN[abi] || abTit() !== abNomes[abi] || !abLinks[abi].classList.contains('active')) { abOk = false; ok('AB4x falhou em ' + abN[abi], false, abVis() + ' / ' + abTit()); } }
-      ok('AB4 clicar no item do menu mostra só a seção dele, troca o título e marca o item ativo (sem recarregar a página)', abOk);
-      ok('AB5 o endereço do site acompanha a seção (#ingles-configuracoes)', /#ingles-configuracoes$/.test(location.hash), location.hash);
-      abLinks[2].click(); await wait(200);
+      for (var abi = 0; abi < 5; abi++) { post({ type: 'lab-pane', value: abN[abi] }); await wait(200); if (abVis() !== abN[abi] || abTit() !== abNomes[abi]) { abOk = false; ok('AB4x falhou em ' + abN[abi], false, abVis() + ' / ' + abTit()); } }
+      ok('AB4 cada seção (ainda na página, fora do menu) aparece sozinha e troca o título', abOk);
+      post({ type: 'lab-pane', value: 'prog' }); await wait(200);
       ok('AB6 o selo e o subtítulo acompanham a seção', /PROGRESSO/.test(abd.getElementById('lb-meta').textContent) && /evolução/.test(abd.getElementById('lb-lead').textContent));
       post({ type: 'readlang', value: 'en' }); await wait(300);
       ok('AB7 em inglês o título da seção troca de idioma', abTit() === 'Progress' && /ENGLISH STUDY/.test(abd.getElementById('lb-meta').textContent), abTit());
@@ -1415,8 +1413,8 @@ $test = @'
       lw.localStorage.removeItem('dd-ingles-limpo'); lTm.forEach(clearTimeout); lw.__cur = null; lw.speechSynthesis.speak = lOld; window.removeEventListener('message', lOn);
       D().$('lb-back').click(); await wait(400);
       // ==== PROXIMAS ====
-      document.querySelectorAll('.chapter-link')[1].click(); await wait(600);
-      ok('T4 no Manual (sem documento aberto), o Teleprompter some', $('btn-tele').hidden);
+      post({ type: 'lab-pane', value: 'up' }); await wait(600);
+      ok('T4 fora do livro (sem documento aberto), o Teleprompter some', $('btn-tele').hidden);
       // ===================== VZ. seletor de voz: amostra e aviso de palavra a palavra =====================
       var S = window.speechSynthesis, vzDito = [], vzAvisa = true;
       var vozes = [{ name: 'Voz Com Aviso', lang: 'pt-BR', localService: true }, { name: 'Voz Muda', lang: 'en-US', localService: false }];
@@ -1438,7 +1436,7 @@ $test = @'
       // ===================== LN. página inicial enxuta e a página de Noites Brancas =====================
       if (D().doc) { D().$('lb-back').click(); await wait(600); }
       var pn = function () { return idoc().getElementById('lb-pane-lib'); }, vis = function (e) { return !!e && e.getClientRects().length > 0; };
-      W().location.hash = '#lib'; await wait(600);
+      W().location.hash = '#lib'; post({ type: 'lab-pane', value: 'lib' }); await wait(600);
       await until(function () { return idoc().getElementById('lb-livro-continuar'); }, 20000);
       ok('LN1 início: o cartão de Noites Brancas à vista; estante e textos em blocos fechados', vis(idoc().getElementById('lb-livro-card')) && !idoc().getElementById('lb-outros').open && !idoc().getElementById('lb-meus').open && idoc().getElementById('lb-outros').contains(idoc().getElementById('lb-week')) && idoc().getElementById('lb-meus').contains(idoc().getElementById('lb-docs')), 'painel oculto=' + pn().hidden + ' biblioteca oculta=' + D().$('lb-library').hidden + ' classe=' + pn().className + ' card=' + vis(idoc().getElementById('lb-livro-card')));
       idoc().getElementById('lb-livro-plano').click(); await wait(300);
